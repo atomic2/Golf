@@ -103,15 +103,26 @@
 
     .hole-banner {
       display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 8px;
+      flex-direction: column;
+      gap: 6px;
       padding: 10px 14px;
       border-radius: 12px;
       background: var(--blue-bg);
       border: 1px solid var(--blue);
       font-size: 0.85rem;
+    }
+
+    .banner-top, .banner-bottom {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .status-msg {
+      font-size: 0.78rem;
+      color: #cbd5e1;
     }
 
     .table-wrap {
@@ -164,7 +175,7 @@
     }
 
     .tee-pill input.yds-edit {
-      width: 46px;
+      width: 48px;
       padding: 1px 4px;
       font-size: 0.74rem;
       border-radius: 6px;
@@ -242,16 +253,19 @@
       </div>
 
       <div class="hole-banner">
-        <div class="row">
-          <span><strong>Active:</strong> <span id="targetHoleLabel">Hole 1 • Green</span></span>
-          <button class="btn green" id="modeGreenBtn">Pin Green (1)</button>
-          <button class="btn" id="modeTeeBtn">Pin Tee (+T)</button>
-        </div>
-        <div class="row">
-          <span id="activeTeeCount" class="sub" style="color:var(--amber); font-weight:600;">0 tees pinned</span>
+        <div class="banner-top">
+          <div class="row">
+            <span><strong>Active:</strong> <span id="targetHoleLabel">Hole 1 • Green</span></span>
+            <button class="btn green" id="modeGreenBtn">Pin Green</button>
+            <button class="btn" id="modeTeeBtn">Pin Tee (+T)</button>
+          </div>
           <label style="display:flex; align-items:center; gap:6px; cursor:pointer;">
             <input type="checkbox" id="autoNextHoleChk" /> Next hole after Green
           </label>
+        </div>
+        <div class="banner-bottom">
+          <span id="statusLine" class="status-msg">Ready. Click map to place a pin.</span>
+          <span id="activeTeeCount" style="color:var(--amber); font-weight:700; font-size:0.8rem;">0 tees on Hole 1</span>
         </div>
       </div>
 
@@ -317,7 +331,7 @@
     let courseCenter = { lat: 43.6712, lng: -79.7428 };
     let holesData = [];
     let greenMarkers = {};
-    let teeMarkers = {}; // key: `${holeNum}-${teeId}`
+    let teeMarkers = {};
     let existingCourses = [];
 
     const map = L.map("map").setView([courseCenter.lat, courseCenter.lng], 16);
@@ -325,6 +339,10 @@
       "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
       { attribution: "Tiles &copy; Esri", maxZoom: 19 }
     ).addTo(map);
+
+    function setStatus(msg) {
+      document.getElementById("statusLine").textContent = msg;
+    }
 
     function yardsBetween(lat1, lon1, lat2, lon2) {
       const R = 6371000;
@@ -373,6 +391,11 @@
       pinMode = mode;
       document.getElementById("modeGreenBtn").className = mode === "green" ? "btn green" : "btn";
       document.getElementById("modeTeeBtn").className = mode === "tee" ? "btn amber" : "btn";
+      setStatus(
+        mode === "green"
+          ? `Mode: Green for Hole ${activeHole}. Click the green on the map.`
+          : `Mode: Tee (+T) for Hole ${activeHole}. Click each tee box on the map.`
+      );
       renderTable();
     }
 
@@ -380,8 +403,7 @@
     document.getElementById("modeTeeBtn").addEventListener("click", () => setPinMode("tee"));
 
     function addTeeMarker(holeNum, teeObj) {
-      const key = `${holeNum}-${teeObj.id}`;
-      if (teeMarkers[key]) map.removeLayer(teeMarkers[key]);
+      if (teeMarkers[teeObj.id]) map.removeLayer(teeMarkers[teeObj.id]);
 
       const icon = L.divIcon({
         className: "pin-tee",
@@ -404,10 +426,11 @@
             holesData[idx].green.lng
           );
         }
+        setStatus(`Moved ${teeObj.label} on Hole ${holeNum} → ${teeObj.yards} yds`);
         renderTable();
         updateJson();
       });
-      teeMarkers[key] = marker;
+      teeMarkers[teeObj.id] = marker;
     }
 
     function placePin(holeNum, mode, lat, lng) {
@@ -436,6 +459,7 @@
               lng: Number(pos.lng.toFixed(6))
             };
             recalcHoleTees(idx);
+            setStatus(`Moved Green ${holeNum}`);
             renderTable();
             updateJson();
           });
@@ -443,6 +467,7 @@
         }
         if (holeNum === 1) courseCenter = { lat: cleanLat, lng: cleanLng };
         recalcHoleTees(idx);
+        setStatus(`Pinned Green for Hole ${holeNum}`);
 
         if (document.getElementById("autoNextHoleChk").checked && activeHole < holeCount) {
           activeHole++;
@@ -460,6 +485,7 @@
         };
         holesData[idx].tees.push(teeObj);
         addTeeMarker(holeNum, teeObj);
+        setStatus(`Added ${teeObj.label} on Hole ${holeNum} (${teeObj.yards} yds)`);
       }
 
       renderTable();
@@ -472,16 +498,16 @@
 
     function removeTeePin(holeNum, teeId) {
       const idx = holeNum - 1;
-      const key = `${holeNum}-${teeId}`;
-      if (teeMarkers[key]) {
-        map.removeLayer(teeMarkers[key]);
-        delete teeMarkers[key];
+      if (teeMarkers[teeId]) {
+        map.removeLayer(teeMarkers[teeId]);
+        delete teeMarkers[teeId];
       }
       holesData[idx].tees = holesData[idx].tees.filter((t) => t.id !== teeId);
       holesData[idx].tees.forEach((t, i) => {
         t.label = `T${i + 1}`;
         addTeeMarker(holeNum, t);
       });
+      setStatus(`Removed tee pin from Hole ${holeNum}`);
       renderTable();
       updateJson();
     }
@@ -548,6 +574,7 @@
       tbody.querySelectorAll("button[data-select-hole]").forEach((btn) => {
         btn.addEventListener("click", () => {
           activeHole = Number(btn.dataset.selectHole);
+          setStatus(`Selected Hole ${activeHole}`);
           renderTable();
         });
       });
@@ -630,9 +657,9 @@
           const parsed = JSON.parse(ev.target.result);
           existingCourses = Array.isArray(parsed) ? parsed : [parsed];
           updateJson();
-          alert(`Loaded ${existingCourses.length} existing course(s).`);
+          setStatus(`Imported ${existingCourses.length} existing course(s).`);
         } catch (err) {
-          alert("Invalid JSON file.");
+          setStatus("Error: Invalid JSON file.");
         }
       };
       reader.readAsText(file);
@@ -641,6 +668,7 @@
     document.getElementById("searchBtn").addEventListener("click", async () => {
       const q = document.getElementById("searchQuery").value.trim();
       if (!q) return;
+      setStatus(`Searching for "${q}"...`);
       try {
         const res = await fetch(
           `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(q)}`
@@ -651,18 +679,20 @@
           const lon = parseFloat(data[0].lon);
           courseCenter = { lat: Number(lat.toFixed(6)), lng: Number(lon.toFixed(6)) };
           map.setView([lat, lon], 16);
+          setStatus(`Centered map on ${q}`);
           updateJson();
         } else {
-          alert("Location not found—try adding the city or province.");
+          setStatus("Location not found—try adding the city or province.");
         }
       } catch (err) {
-        alert("Search failed—check your internet connection.");
+        setStatus("Search failed—check your internet connection.");
       }
     });
 
     document.getElementById("setCenterBtn").addEventListener("click", () => {
       const c = map.getCenter();
       courseCenter = { lat: Number(c.lat.toFixed(6)), lng: Number(c.lng.toFixed(6)) };
+      setStatus(`Course center set to ${courseCenter.lat}, ${courseCenter.lng}`);
       updateJson();
     });
 
@@ -672,6 +702,7 @@
 
     document.getElementById("clearPinsBtn").addEventListener("click", () => {
       initHoles(holeCount);
+      setStatus("Cleared all pins.");
     });
 
     ["courseName", "courseLoc", "sponsorName", "sponsorTagline", "sponsorUrl"].forEach((id) => {
