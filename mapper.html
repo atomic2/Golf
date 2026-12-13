@@ -163,6 +163,13 @@
       font-size: 0.75rem;
     }
 
+    .tee-pill input.yds-edit {
+      width: 46px;
+      padding: 1px 4px;
+      font-size: 0.74rem;
+      border-radius: 6px;
+    }
+
     .tee-pill button {
       background: none;
       border: none;
@@ -220,7 +227,7 @@
       <div class="row" style="justify-content:space-between;">
         <div>
           <h1>Course Mapper Helper</h1>
-          <p class="sub">1 green pin per hole + as many tee pins (T1, T2, T3...) as you want per hole.</p>
+          <p class="sub">1 green pin per hole + multiple tee pins (T1, T2, T3...) per hole.</p>
         </div>
         <select id="holeCountSelect">
           <option value="18">18 Holes</option>
@@ -240,9 +247,12 @@
           <button class="btn green" id="modeGreenBtn">Pin Green (1)</button>
           <button class="btn" id="modeTeeBtn">Pin Tee (+T)</button>
         </div>
-        <label style="display:flex; align-items:center; gap:6px; cursor:pointer;">
-          <input type="checkbox" id="autoNextHoleChk" /> Next hole after Green
-        </label>
+        <div class="row">
+          <span id="activeTeeCount" class="sub" style="color:var(--amber); font-weight:600;">0 tees pinned</span>
+          <label style="display:flex; align-items:center; gap:6px; cursor:pointer;">
+            <input type="checkbox" id="autoNextHoleChk" /> Next hole after Green
+          </label>
+        </div>
       </div>
 
       <div id="map"></div>
@@ -303,6 +313,7 @@
     let holeCount = 18;
     let activeHole = 1;
     let pinMode = "green"; // "green" or "tee"
+    let teeSeq = 1;
     let courseCenter = { lat: 43.6712, lng: -79.7428 };
     let holesData = [];
     let greenMarkers = {};
@@ -439,7 +450,7 @@
       } else {
         const teeIndex = holesData[idx].tees.length + 1;
         const teeObj = {
-          id: `${Date.now()}-${teeIndex}`,
+          id: `tee-${teeSeq++}`,
           label: `T${teeIndex}`,
           lat: cleanLat,
           lng: cleanLng,
@@ -479,6 +490,11 @@
       const modeText = pinMode === "green" ? "Green" : "Tee (+T)";
       document.getElementById("targetHoleLabel").textContent = `Hole ${activeHole} • ${modeText}`;
 
+      const currentHoleObj = holesData[activeHole - 1];
+      const teeCount = currentHoleObj ? currentHoleObj.tees.length : 0;
+      document.getElementById("activeTeeCount").textContent =
+        `${teeCount} ${teeCount === 1 ? "tee" : "tees"} on Hole ${activeHole}`;
+
       const tbody = document.getElementById("holesBody");
       tbody.innerHTML = holesData
         .map((h) => {
@@ -487,7 +503,8 @@
             ? h.tees
                 .map(
                   (t) => `<span class="tee-pill">
-                    <strong>${t.label}:</strong> ${t.yards}y
+                    <strong>${t.label}:</strong>
+                    <input type="number" class="yds-edit" min="0" max="800" value="${t.yards}" data-yds-hole="${h.hole}" data-yds-tee="${t.id}" />y
                     <button title="Remove tee" data-del-hole="${h.hole}" data-del-tee="${t.id}">×</button>
                   </span>`
                 )
@@ -514,6 +531,17 @@
           const holeNum = Number(e.target.dataset.hole);
           holesData[holeNum - 1][e.target.dataset.field] = Number(e.target.value) || 0;
           updateJson();
+        });
+      });
+
+      tbody.querySelectorAll("input.yds-edit").forEach((inp) => {
+        inp.addEventListener("input", (e) => {
+          const holeObj = holesData[Number(e.target.dataset.ydsHole) - 1];
+          const teeObj = holeObj.tees.find((t) => t.id === e.target.dataset.ydsTee);
+          if (teeObj) {
+            teeObj.yards = Number(e.target.value) || 0;
+            updateJson();
+          }
         });
       });
 
