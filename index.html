@@ -346,6 +346,7 @@
     <div class="topbar">
       <div class="topbar-group">
         <a class="pill-btn" href="https://atomic2.github.io/?from=golf">← Apps</a>
+        <a class="pill-btn" href="./mapper.html">Course Mapper</a>
         <button class="pill-btn primary" id="installBtn">+ Add Shortcut</button>
       </div>
       <div class="topbar-group">
@@ -495,7 +496,6 @@
     let activeHoleIdx = 0;
     let scores = {};
 
-    // GPS state
     let watchId = null;
     let latestPos = null;
     let shotStartPos = null;
@@ -565,7 +565,7 @@
 
       if (!latestPos) {
         yardEl.textContent = `${holeObj.yards || "--"} yds`;
-        statusEl.textContent = `Green pinned (${holeObj.green.lat.toFixed(4)}, ${holeObj.green.lng.toFixed(4)}) — enable Live GPS${shotSuffix}`;
+        statusEl.textContent = `Green pinned (${holeObj.green.lat.toFixed(4)}, ${holeObj.green.lng.toFixed(4)}) — tap Live GPS${shotSuffix}`;
         return;
       }
 
@@ -683,7 +683,7 @@
     async function initCourses() {
       let loaded = [];
       try {
-        const res = await fetch("./courses.json");
+        const res = await fetch("./courses.json", { cache: "no-store" });
         if (res.ok) loaded = await res.json();
       } catch (e) {
         console.warn("Using fallback course list:", e);
@@ -716,7 +716,7 @@
       shotBtn.classList.remove("active-gps");
 
       if (!scores[currentCourse.id]) scores[currentCourse.id] = {};
-      courseSub.textContent = `${currentCourse.tee || "Standard Tees"} • ${currentCourse.holes.length} Holes`;
+      courseSub.textContent = `${currentCourse.tee || currentCourse.location || "Standard Tees"} • ${currentCourse.holes.length} Holes`;
 
       const banner = document.getElementById("sponsorBanner");
       if (currentCourse.sponsor && currentCourse.sponsor.name) {
@@ -880,54 +880,54 @@
       reader.readAsText(file);
     });
 
-document.getElementById("saveCustomCourseBtn").addEventListener("click", () => {
-  const nameInput = document.getElementById("customName");
-  const parsInput = document.getElementById("customPars");
-  const name = nameInput.value.trim();
-  const parsRaw = parsInput.value.trim();
+    document.getElementById("saveCustomCourseBtn").addEventListener("click", () => {
+      const nameInput = document.getElementById("customName");
+      const parsInput = document.getElementById("customPars");
+      const name = nameInput.value.trim();
+      const parsRaw = parsInput.value.trim();
 
-  if (!name) {
-    alert("Please enter a course name.");
-    nameInput.focus();
-    return;
-  }
+      if (!name) {
+        alert("Please enter a course name.");
+        nameInput.focus();
+        return;
+      }
 
-  if (!parsRaw) {
-    alert("Please enter hole pars separated by commas (e.g. 4,3,5,4,4,3,5,4,4).");
-    parsInput.focus();
-    return;
-  }
+      if (!parsRaw) {
+        alert("Please enter hole pars separated by commas (e.g. 4,3,5,4,4,3,5,4,4).");
+        parsInput.focus();
+        return;
+      }
 
-  // Strip parentheses/spaces and parse hole pars (3 to 6)
-  const cleaned = parsRaw.replace(/[()\s]/g, "");
-  const pars = cleaned
-    .split(",")
-    .map((n) => parseInt(n, 10))
-    .filter((n) => !Number.isNaN(n) && n >= 3 && n <= 6);
+      const cleaned = parsRaw.replace(/[()\s]/g, "");
+      const pars = cleaned
+        .split(",")
+        .map((n) => parseInt(n, 10))
+        .filter((n) => !Number.isNaN(n) && n >= 3 && n <= 6);
 
-  if (pars.length === 0) {
-    alert("No valid pars found. Use numbers 3–6 separated by commas, like 4,3,5,4,4,3,5,4,4.");
-    return;
-  }
+      if (pars.length === 0) {
+        alert("No valid pars found. Use numbers 3–6 separated by commas, like 4,3,5,4,4,3,5,4,4.");
+        return;
+      }
 
-  const newCourse = {
-    id: "custom-" + Date.now(),
-    name,
-    tee: `Custom • ${pars.length} Holes`,
-    holes: pars.map((par, i) => ({ hole: i + 1, par, yards: par * 95, hcp: i + 1 }))
-  };
+      const newCourse = {
+        id: "custom-" + Date.now(),
+        name,
+        tee: `Custom • ${pars.length} Holes`,
+        holes: pars.map((par, i) => ({ hole: i + 1, par, yards: par * 95, hcp: i + 1 }))
+      };
 
-  const savedCustom = JSON.parse(localStorage.getItem("golf_custom_courses") || "[]");
-  savedCustom.push(newCourse);
-  localStorage.setItem("golf_custom_courses", JSON.stringify(savedCustom));
+      const savedCustom = JSON.parse(localStorage.getItem("golf_custom_courses") || "[]");
+      savedCustom.push(newCourse);
+      localStorage.setItem("golf_custom_courses", JSON.stringify(savedCustom));
 
-  courses.push(newCourse);
-  renderCourseDropdown();
-  selectCourse(newCourse.id);
-  nameInput.value = "";
-  parsInput.value = "";
-  builderCard.classList.add("hidden");
-});
+      courses.push(newCourse);
+      renderCourseDropdown();
+      selectCourse(newCourse.id);
+      nameInput.value = "";
+      parsInput.value = "";
+      builderCard.classList.add("hidden");
+    });
+
     const themeBtn = document.getElementById("themeBtn");
     function applyTheme(theme) {
       if (theme === "light") {
@@ -937,13 +937,13 @@ document.getElementById("saveCustomCourseBtn").addEventListener("click", () => {
         document.documentElement.removeAttribute("data-theme");
         themeBtn.textContent = "☀ Light";
       }
-      localStorage.setItem("metronome_theme", theme);
+      localStorage.setItem("golf_theme", theme);
     }
     themeBtn.addEventListener("click", () => {
       const isLight = document.documentElement.getAttribute("data-theme") === "light";
       applyTheme(isLight ? "dark" : "light");
     });
-    applyTheme(localStorage.getItem("metronome_theme") || "dark");
+    applyTheme(localStorage.getItem("golf_theme") || "dark");
 
     let deferredPrompt = null;
     window.addEventListener("beforeinstallprompt", (e) => {
