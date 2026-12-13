@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Golf Course JSON Mapper</title>
+  <title>Golf Course JSON Mapper (Multi-Tee)</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <style>
@@ -17,18 +17,13 @@
       --muted: #8a8f98;
       --blue: #3b66f5;
       --blue-bg: rgba(59, 102, 245, 0.16);
-      --blue-text: #8ab4ff;
       --green: #22c55e;
       --green-bg: rgba(34, 197, 94, 0.16);
       --amber: #f59e0b;
       --amber-bg: rgba(245, 158, 11, 0.16);
     }
 
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
 
     body {
       background: var(--bg);
@@ -39,14 +34,14 @@
     }
 
     .layout {
-      max-width: 1280px;
+      max-width: 1340px;
       margin: 0 auto;
       display: grid;
-      grid-template-columns: 1.15fr 0.85fr;
+      grid-template-columns: 1.1fr 0.9fr;
       gap: 16px;
     }
 
-    @media (max-width: 980px) {
+    @media (max-width: 1024px) {
       .layout { grid-template-columns: 1fr; }
     }
 
@@ -60,15 +55,8 @@
       gap: 12px;
     }
 
-    h1 {
-      font-size: 1.25rem;
-      font-weight: 700;
-    }
-
-    .sub {
-      font-size: 0.84rem;
-      color: var(--muted);
-    }
+    h1 { font-size: 1.25rem; font-weight: 700; }
+    .sub { font-size: 0.84rem; color: var(--muted); }
 
     .row {
       display: flex;
@@ -87,7 +75,6 @@
       outline: none;
     }
     input:focus, select:focus { border-color: var(--blue); }
-
     .grow { flex: 1; min-width: 140px; }
 
     .btn {
@@ -102,25 +89,13 @@
       white-space: nowrap;
     }
     .btn:hover { background: var(--hover); }
-    .btn.primary {
-      background: var(--blue);
-      border-color: var(--blue);
-      color: #fff;
-    }
-    .btn.green {
-      background: var(--green-bg);
-      border-color: var(--green);
-      color: var(--green);
-    }
-    .btn.amber {
-      background: var(--amber-bg);
-      border-color: var(--amber);
-      color: var(--amber);
-    }
+    .btn.primary { background: var(--blue); border-color: var(--blue); color: #fff; }
+    .btn.green { background: var(--green-bg); border-color: var(--green); color: var(--green); }
+    .btn.amber { background: var(--amber-bg); border-color: var(--amber); color: var(--amber); }
 
     #map {
       width: 100%;
-      height: 450px;
+      height: 460px;
       border-radius: 12px;
       border: 1px solid var(--border);
       z-index: 1;
@@ -136,11 +111,11 @@
       border-radius: 12px;
       background: var(--blue-bg);
       border: 1px solid var(--blue);
-      font-size: 0.86rem;
+      font-size: 0.85rem;
     }
 
     .table-wrap {
-      max-height: 330px;
+      max-height: 340px;
       overflow-y: auto;
       border: 1px solid var(--border);
       border-radius: 12px;
@@ -149,12 +124,12 @@
     table {
       width: 100%;
       border-collapse: collapse;
-      font-size: 0.8rem;
+      font-size: 0.78rem;
       text-align: center;
     }
 
     th, td {
-      padding: 7px 5px;
+      padding: 6px 4px;
       border-bottom: 1px solid var(--border);
     }
 
@@ -166,26 +141,24 @@
       z-index: 2;
     }
 
-    tr.active-row {
-      background: var(--blue-bg);
-    }
+    tr.active-row { background: var(--blue-bg); }
 
     td input {
-      width: 52px;
-      padding: 4px 5px;
+      width: 48px;
+      padding: 4px 4px;
       text-align: center;
-      font-size: 0.8rem;
+      font-size: 0.78rem;
     }
 
     textarea {
       width: 100%;
-      height: 205px;
+      height: 200px;
       background: var(--card-inner);
       border: 1px solid var(--border);
       border-radius: 12px;
       color: #a5d6ff;
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 0.78rem;
+      font-size: 0.77rem;
       padding: 12px;
       resize: vertical;
       outline: none;
@@ -201,31 +174,30 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.65);
+      box-shadow: 0 2px 6px rgba(0,0,0,0.65);
     }
 
     .pin-tee {
-      background: #f59e0b;
-      color: #161003;
+      color: #fff;
       font-weight: 800;
-      font-size: 10px;
-      border-radius: 6px;
-      border: 2px solid #fff;
+      font-size: 9px;
+      border-radius: 5px;
+      border: 1.5px solid #fff;
       display: flex;
       align-items: center;
       justify-content: center;
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.65);
+      box-shadow: 0 2px 6px rgba(0,0,0,0.65);
     }
   </style>
 </head>
 <body>
   <div class="layout">
-    <!-- Left Column: Satellite Map & Course Metadata -->
+    <!-- Left Column: Satellite Map -->
     <div class="card">
       <div class="row" style="justify-content:space-between;">
         <div>
-          <h1>Course Mapper Helper</h1>
-          <p class="sub">Pin tees & greens on satellite imagery to auto-calculate yardages and export JSON.</p>
+          <h1>Multi-Tee Course Mapper</h1>
+          <p class="sub">Pin the green and any tee boxes (Blue, White, Gold, Red) to compute all yardages.</p>
         </div>
         <select id="holeCountSelect">
           <option value="18">18 Holes</option>
@@ -233,19 +205,23 @@
         </select>
       </div>
 
-      <!-- Location Search -->
       <div class="row">
         <input type="text" id="searchQuery" class="grow" placeholder="Search course (e.g. Brampton Golf Club, ON)" />
         <button class="btn primary" id="searchBtn">Find on Map</button>
-        <button class="btn" id="setCenterBtn" title="Set current map view center as course location">Set Center</button>
+        <button class="btn" id="setCenterBtn">Set Center</button>
       </div>
 
-      <!-- Pin Mode & Active Hole Banner -->
       <div class="hole-banner">
         <div class="row">
           <span><strong>Click Map:</strong> <span id="targetHoleLabel">Hole 1 Green</span></span>
           <button class="btn green" id="modeGreenBtn">Pin Green</button>
           <button class="btn" id="modeTeeBtn">Pin Tee</button>
+          <select id="teeColorSelect" style="padding:5px 10px; font-size:0.8rem;">
+            <option value="Blue">Blue Tees</option>
+            <option value="White" selected>White Tees</option>
+            <option value="Gold">Gold Tees</option>
+            <option value="Red">Red Tees</option>
+          </select>
         </div>
         <label style="display:flex; align-items:center; gap:6px; cursor:pointer;">
           <input type="checkbox" id="autoAdvanceChk" checked /> Auto-advance
@@ -254,24 +230,22 @@
 
       <div id="map"></div>
 
-      <!-- Course & Sponsor Metadata -->
       <div class="row">
         <input type="text" id="courseName" class="grow" placeholder="Course Name (e.g. Brampton Golf Club)" />
         <input type="text" id="courseLoc" class="grow" placeholder="City / Region (e.g. Brampton, ON)" />
-        <input type="text" id="courseTee" style="width:130px;" placeholder="Tees (e.g. White)" value="White" />
       </div>
 
       <div class="row">
         <input type="text" id="sponsorName" class="grow" placeholder="Sponsor Name (optional)" />
         <input type="text" id="sponsorTagline" class="grow" placeholder="Sponsor Offer / Tagline" />
-        <input type="text" id="sponsorUrl" style="width:170px;" placeholder="Sponsor URL" />
+        <input type="text" id="sponsorUrl" style="width:165px;" placeholder="Sponsor URL" />
       </div>
     </div>
 
-    <!-- Right Column: Hole Table & JSON Output -->
+    <!-- Right Column: Multi-Tee Table & JSON Output -->
     <div class="card">
       <div class="row" style="justify-content:space-between;">
-        <strong>Hole Scorecard & GPS Pins</strong>
+        <strong>Hole Yardages & Pins</strong>
         <div class="row">
           <label class="btn" style="cursor:pointer;">
             Import courses.json
@@ -287,9 +261,12 @@
             <tr>
               <th>Hole</th>
               <th>Par</th>
-              <th>Yards</th>
+              <th>Blue</th>
+              <th>White</th>
+              <th>Gold</th>
+              <th>Red</th>
               <th>HCP</th>
-              <th>Tee / Green</th>
+              <th>Green</th>
               <th>Select</th>
             </tr>
           </thead>
@@ -310,22 +287,26 @@
   </div>
 
   <script>
+    const TEE_COLORS = {
+      Blue: "#2563eb",
+      White: "#64748b",
+      Gold: "#d97706",
+      Red: "#dc2626"
+    };
+
     let holeCount = 18;
     let activeHole = 1;
     let pinMode = "green"; // "green" or "tee"
     let courseCenter = { lat: 43.6712, lng: -79.7428 };
     let holesData = [];
     let greenMarkers = {};
-    let teeMarkers = {};
+    let teeMarkers = {}; // key: `${holeNum}-${teeName}`
     let existingCourses = [];
 
     const map = L.map("map").setView([courseCenter.lat, courseCenter.lng], 16);
     L.tileLayer(
       "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
-      {
-        attribution: "Tiles &copy; Esri",
-        maxZoom: 19
-      }
+      { attribution: "Tiles &copy; Esri", maxZoom: 19 }
     ).addTo(map);
 
     function yardsBetween(lat1, lon1, lat2, lon2) {
@@ -340,11 +321,15 @@
       return Math.round(meters * 1.09361);
     }
 
-    function recalcHoleYardage(idx) {
+    function recalcAllTeesForHole(idx) {
       const h = holesData[idx];
-      if (h.tee && h.green) {
-        h.yards = yardsBetween(h.tee.lat, h.tee.lng, h.green.lat, h.green.lng);
-      }
+      if (!h.green) return;
+      Object.keys(h.tees).forEach((teeName) => {
+        const t = h.tees[teeName];
+        if (t && t.lat != null && t.lng != null) {
+          t.yards = yardsBetween(t.lat, t.lng, h.green.lat, h.green.lng);
+        }
+      });
     }
 
     function clearAllMarkers() {
@@ -362,10 +347,14 @@
       holesData = Array.from({ length: count }, (_, i) => ({
         hole: i + 1,
         par: 4,
-        yards: 360,
         hcp: i + 1,
-        tee: null,
-        green: null
+        green: null,
+        tees: {
+          Blue: { lat: null, lng: null, yards: 0 },
+          White: { lat: null, lng: null, yards: 0 },
+          Gold: { lat: null, lng: null, yards: 0 },
+          Red: { lat: null, lng: null, yards: 0 }
+        }
       }));
       renderTable();
       updateJson();
@@ -373,20 +362,16 @@
 
     function setPinMode(mode) {
       pinMode = mode;
-      const gBtn = document.getElementById("modeGreenBtn");
-      const tBtn = document.getElementById("modeTeeBtn");
-      if (mode === "green") {
-        gBtn.className = "btn green";
-        tBtn.className = "btn";
-      } else {
-        gBtn.className = "btn";
-        tBtn.className = "btn amber";
-      }
+      document.getElementById("modeGreenBtn").className = mode === "green" ? "btn green" : "btn";
+      document.getElementById("modeTeeBtn").className = mode === "tee" ? "btn amber" : "btn";
       renderTable();
     }
 
     document.getElementById("modeGreenBtn").addEventListener("click", () => setPinMode("green"));
     document.getElementById("modeTeeBtn").addEventListener("click", () => setPinMode("tee"));
+    document.getElementById("teeColorSelect").addEventListener("change", () => {
+      setPinMode("tee");
+    });
 
     function placePin(holeNum, mode, lat, lng) {
       const idx = holeNum - 1;
@@ -413,42 +398,51 @@
               lat: Number(pos.lat.toFixed(6)),
               lng: Number(pos.lng.toFixed(6))
             };
-            recalcHoleYardage(idx);
+            recalcAllTeesForHole(idx);
             renderTable();
             updateJson();
           });
           greenMarkers[holeNum] = marker;
         }
-        if (holeNum === 1) {
-          courseCenter = { lat: cleanLat, lng: cleanLng };
-        }
+        if (holeNum === 1) courseCenter = { lat: cleanLat, lng: cleanLng };
+        recalcAllTeesForHole(idx);
       } else {
-        holesData[idx].tee = { lat: cleanLat, lng: cleanLng };
-        if (teeMarkers[holeNum]) {
-          teeMarkers[holeNum].setLatLng([cleanLat, cleanLng]);
+        const teeName = document.getElementById("teeColorSelect").value;
+        const key = `${holeNum}-${teeName}`;
+        holesData[idx].tees[teeName].lat = cleanLat;
+        holesData[idx].tees[teeName].lng = cleanLng;
+
+        if (holesData[idx].green) {
+          holesData[idx].tees[teeName].yards = yardsBetween(
+            cleanLat,
+            cleanLng,
+            holesData[idx].green.lat,
+            holesData[idx].green.lng
+          );
+        }
+
+        if (teeMarkers[key]) {
+          teeMarkers[key].setLatLng([cleanLat, cleanLng]);
         } else {
+          const bg = TEE_COLORS[teeName] || "#f59e0b";
           const icon = L.divIcon({
             className: "pin-tee",
-            html: `T${holeNum}`,
-            iconSize: [24, 20],
-            iconAnchor: [12, 10]
+            html: `<div style="background:${bg}; width:100%; height:100%; border-radius:4px; display:flex; align-items:center; justify-content:center;">${teeName[0]}${holeNum}</div>`,
+            iconSize: [26, 18],
+            iconAnchor: [13, 9]
           });
           const marker = L.marker([cleanLat, cleanLng], { icon, draggable: true }).addTo(map);
           marker.on("dragend", (ev) => {
             const pos = ev.target.getLatLng();
-            holesData[idx].tee = {
-              lat: Number(pos.lat.toFixed(6)),
-              lng: Number(pos.lng.toFixed(6))
-            };
-            recalcHoleYardage(idx);
+            holesData[idx].tees[teeName].lat = Number(pos.lat.toFixed(6));
+            holesData[idx].tees[teeName].lng = Number(pos.lng.toFixed(6));
+            recalcAllTeesForHole(idx);
             renderTable();
             updateJson();
           });
-          teeMarkers[holeNum] = marker;
+          teeMarkers[key] = marker;
         }
       }
-
-      recalcHoleYardage(idx);
 
       if (document.getElementById("autoAdvanceChk").checked && activeHole < holeCount) {
         activeHole++;
@@ -462,26 +456,27 @@
     });
 
     function renderTable() {
-      const modeLabel = pinMode === "green" ? "Green" : "Tee";
+      const teeName = document.getElementById("teeColorSelect").value;
+      const modeLabel = pinMode === "green" ? "Green" : `${teeName} Tee`;
       document.getElementById("targetHoleLabel").textContent = `Hole ${activeHole} ${modeLabel}`;
-      const tbody = document.getElementById("holesBody");
 
+      const tbody = document.getElementById("holesBody");
       tbody.innerHTML = holesData
         .map((h) => {
           const isSelected = h.hole === activeHole;
-          const teeOk = h.tee ? "T✓" : "T–";
-          const greenOk = h.green ? "G✓" : "G–";
           return `
-            <tr class="${isSelected ? "active-row" : ""}" data-hole="${h.hole}">
+            <tr class="${isSelected ? "active-row" : ""}">
               <td><strong>#${h.hole}</strong></td>
               <td><input type="number" min="3" max="6" value="${h.par}" data-field="par" data-hole="${h.hole}" /></td>
-              <td><input type="number" min="50" max="750" value="${h.yards}" data-field="yards" data-hole="${h.hole}" /></td>
+              <td><input type="number" min="0" max="750" value="${h.tees.Blue.yards}" data-tee="Blue" data-hole="${h.hole}" /></td>
+              <td><input type="number" min="0" max="750" value="${h.tees.White.yards}" data-tee="White" data-hole="${h.hole}" /></td>
+              <td><input type="number" min="0" max="750" value="${h.tees.Gold.yards}" data-tee="Gold" data-hole="${h.hole}" /></td>
+              <td><input type="number" min="0" max="750" value="${h.tees.Red.yards}" data-tee="Red" data-hole="${h.hole}" /></td>
               <td><input type="number" min="1" max="18" value="${h.hcp}" data-field="hcp" data-hole="${h.hole}" /></td>
-              <td style="font-size:0.75rem;">
-                <span style="color:${h.tee ? "var(--amber)" : "var(--muted)"}">${teeOk}</span> /
-                <span style="color:${h.green ? "var(--green)" : "var(--muted)"}">${greenOk}</span>
+              <td style="color:${h.green ? "var(--green)" : "var(--muted)"}; font-weight:700;">
+                ${h.green ? "✓" : "–"}
               </td>
-              <td><button class="btn" data-select-hole="${h.hole}" style="padding:3px 9px; font-size:0.74rem;">Target</button></td>
+              <td><button class="btn" data-select-hole="${h.hole}" style="padding:3px 8px; font-size:0.72rem;">Target</button></td>
             </tr>
           `;
         })
@@ -490,8 +485,16 @@
       tbody.querySelectorAll("input[data-field]").forEach((inp) => {
         inp.addEventListener("input", (e) => {
           const holeNum = Number(e.target.dataset.hole);
-          const field = e.target.dataset.field;
-          holesData[holeNum - 1][field] = Number(e.target.value) || 0;
+          holesData[holeNum - 1][e.target.dataset.field] = Number(e.target.value) || 0;
+          updateJson();
+        });
+      });
+
+      tbody.querySelectorAll("input[data-tee]").forEach((inp) => {
+        inp.addEventListener("input", (e) => {
+          const holeNum = Number(e.target.dataset.hole);
+          const tee = e.target.dataset.tee;
+          holesData[holeNum - 1].tees[tee].yards = Number(e.target.value) || 0;
           updateJson();
         });
       });
@@ -507,8 +510,18 @@
     function buildCourseObject() {
       const name = document.getElementById("courseName").value.trim() || "Untitled Golf Course";
       const location = document.getElementById("courseLoc").value.trim() || "Local Course";
-      const teeBase = document.getElementById("courseTee").value.trim() || "White";
-      const totalYards = holesData.reduce((sum, h) => sum + (h.yards || 0), 0);
+
+      const availableTees = ["Blue", "White", "Gold", "Red"].filter((t) =>
+        holesData.some((h) => h.tees[t].yards > 0 || h.tees[t].lat !== null)
+      );
+      const defaultTee = availableTees.includes("White")
+        ? "White"
+        : availableTees[0] || "White";
+
+      const totalDefaultYards = holesData.reduce(
+        (sum, h) => sum + (h.tees[defaultTee]?.yards || 0),
+        0
+      );
 
       const id =
         name
@@ -520,16 +533,29 @@
         id,
         name,
         location,
-        tee: `${teeBase} • ${totalYards.toLocaleString()} yds`,
+        tee: `${defaultTee} • ${totalDefaultYards.toLocaleString()} yds`,
+        availableTees: availableTees.length ? availableTees : ["White"],
         center: courseCenter,
         holes: holesData.map((h) => {
+          const teesClean = {};
+          ["Blue", "White", "Gold", "Red"].forEach((t) => {
+            const data = h.tees[t];
+            if (data.yards > 0 || data.lat !== null) {
+              teesClean[t] = { yards: data.yards };
+              if (data.lat !== null && data.lng !== null) {
+                teesClean[t].lat = data.lat;
+                teesClean[t].lng = data.lng;
+              }
+            }
+          });
+
           const entry = {
             hole: h.hole,
             par: h.par,
-            yards: h.yards,
-            hcp: h.hcp
+            yards: h.tees[defaultTee]?.yards || 0,
+            hcp: h.hcp,
+            tees: teesClean
           };
-          if (h.tee) entry.tee = h.tee;
           if (h.green) entry.green = h.green;
           return entry;
         })
@@ -572,7 +598,7 @@
           const parsed = JSON.parse(ev.target.result);
           existingCourses = Array.isArray(parsed) ? parsed : [parsed];
           updateJson();
-          alert(`Loaded ${existingCourses.length} existing course(s). Your new course will be appended automatically.`);
+          alert(`Loaded ${existingCourses.length} existing course(s).`);
         } catch (err) {
           alert("Invalid JSON file.");
         }
@@ -595,7 +621,7 @@
           map.setView([lat, lon], 16);
           updateJson();
         } else {
-          alert("Location not found—try adding the city or province/state.");
+          alert("Location not found—try adding the city or province.");
         }
       } catch (err) {
         alert("Search failed—check your internet connection.");
@@ -614,22 +640,15 @@
 
     document.getElementById("clearPinsBtn").addEventListener("click", () => {
       clearAllMarkers();
-      holesData.forEach((h) => {
-        h.tee = null;
-        h.green = null;
-      });
-      activeHole = 1;
-      renderTable();
-      updateJson();
+      initHoles(holeCount);
     });
 
-    ["courseName", "courseLoc", "courseTee", "sponsorName", "sponsorTagline", "sponsorUrl"].forEach((id) => {
+    ["courseName", "courseLoc", "sponsorName", "sponsorTagline", "sponsorUrl"].forEach((id) => {
       document.getElementById(id).addEventListener("input", updateJson);
     });
 
     document.getElementById("copyJsonBtn").addEventListener("click", async () => {
-      const txt = document.getElementById("jsonOutput").value;
-      await navigator.clipboard.writeText(txt);
+      await navigator.clipboard.writeText(document.getElementById("jsonOutput").value);
       const btn = document.getElementById("copyJsonBtn");
       btn.textContent = "Copied!";
       setTimeout(() => (btn.textContent = "Copy JSON"), 1500);
