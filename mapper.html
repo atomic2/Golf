@@ -21,6 +21,8 @@
       --green-bg: rgba(34, 197, 94, 0.16);
       --amber: #f59e0b;
       --amber-bg: rgba(245, 158, 11, 0.16);
+      --red: #ef4444;
+      --red-bg: rgba(239, 68, 68, 0.16);
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -92,6 +94,7 @@
     .btn.primary { background: var(--blue); border-color: var(--blue); color: #fff; }
     .btn.green { background: var(--green-bg); border-color: var(--green); color: var(--green); }
     .btn.amber { background: var(--amber-bg); border-color: var(--amber); color: var(--amber); }
+    .btn.danger { background: var(--red-bg); border-color: var(--red); color: #fca5a5; }
 
     #map {
       width: 100%;
@@ -240,10 +243,13 @@
           <h1>Course Mapper Helper</h1>
           <p class="sub">1 green pin per hole + multiple tee pins (T1, T2, T3...) per hole.</p>
         </div>
-        <select id="holeCountSelect">
-          <option value="18">18 Holes</option>
-          <option value="9">9 Holes</option>
-        </select>
+        <div class="row">
+          <a class="btn" href="./index.html">← Scorecard</a>
+          <select id="holeCountSelect">
+            <option value="18">18 Holes</option>
+            <option value="9">9 Holes</option>
+          </select>
+        </div>
       </div>
 
       <div class="row">
@@ -291,7 +297,8 @@
             Import courses.json
             <input type="file" id="importExistingInput" accept=".json" style="display:none;" />
           </label>
-          <button class="btn" id="clearPinsBtn">Clear All</button>
+          <button class="btn amber" id="clearHoleBtn">Clear Hole 1</button>
+          <button class="btn danger" id="clearPinsBtn">Clear All</button>
         </div>
       </div>
 
@@ -326,7 +333,7 @@
   <script>
     let holeCount = 18;
     let activeHole = 1;
-    let pinMode = "green"; // "green" or "tee"
+    let pinMode = "green";
     let teeSeq = 1;
     let courseCenter = { lat: 43.6712, lng: -79.7428 };
     let holesData = [];
@@ -369,6 +376,30 @@
       Object.values(teeMarkers).forEach((m) => map.removeLayer(m));
       greenMarkers = {};
       teeMarkers = {};
+    }
+
+    function clearSingleHole(holeNum) {
+      const idx = holeNum - 1;
+      const h = holesData[idx];
+      if (!h) return;
+
+      if (greenMarkers[holeNum]) {
+        map.removeLayer(greenMarkers[holeNum]);
+        delete greenMarkers[holeNum];
+      }
+      h.green = null;
+
+      h.tees.forEach((t) => {
+        if (teeMarkers[t.id]) {
+          map.removeLayer(teeMarkers[t.id]);
+          delete teeMarkers[t.id];
+        }
+      });
+      h.tees = [];
+
+      setStatus(`Cleared all pins on Hole ${holeNum}.`);
+      renderTable();
+      updateJson();
     }
 
     function initHoles(count) {
@@ -515,6 +546,7 @@
     function renderTable() {
       const modeText = pinMode === "green" ? "Green" : "Tee (+T)";
       document.getElementById("targetHoleLabel").textContent = `Hole ${activeHole} • ${modeText}`;
+      document.getElementById("clearHoleBtn").textContent = `Clear Hole ${activeHole}`;
 
       const currentHoleObj = holesData[activeHole - 1];
       const teeCount = currentHoleObj ? currentHoleObj.tees.length : 0;
@@ -700,7 +732,12 @@
       initHoles(Number(e.target.value));
     });
 
+    document.getElementById("clearHoleBtn").addEventListener("click", () => {
+      clearSingleHole(activeHole);
+    });
+
     document.getElementById("clearPinsBtn").addEventListener("click", () => {
+      if (!confirm(`Clear all green and tee pins across all ${holeCount} holes?`)) return;
       initHoles(holeCount);
       setStatus("Cleared all pins.");
     });
