@@ -6,6 +6,8 @@
   <title>Golf Course JSON Mapper</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="./course-loader.js"></script>
   <style>
     :root {
       --bg: #0f1012;
@@ -25,7 +27,7 @@
       --red-bg: rgba(239, 68, 68, 0.16);
     }
 
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
     body {
       background: var(--bg);
@@ -241,7 +243,7 @@
       <div class="row" style="justify-content:space-between;">
         <div>
           <h1>Course Mapper Helper</h1>
-          <p class="sub">1 green pin per hole + multiple tee pins (T1, T2, T3...) per hole.</p>
+          <p class="sub">1 green pin per hole + multiple tee pins (T1, T2, T3, T4+) per hole.</p>
         </div>
         <div class="row">
           <a class="btn" href="./index.html">← Scorecard</a>
@@ -280,6 +282,7 @@
       <div class="row">
         <input type="text" id="courseName" class="grow" placeholder="Course Name (e.g. Brampton Golf Club)" />
         <input type="text" id="courseLoc" class="grow" placeholder="City / Region (e.g. Brampton, ON)" />
+        <button class="btn green" id="saveToScorecardBtn">Save to Scorecard</button>
       </div>
 
       <div class="row">
@@ -619,18 +622,24 @@
     }
 
     function buildCourseObject() {
-      const name = document.getElementById("courseName").value.trim() || "Untitled Golf Course";
+      const rawName = document.getElementById("courseName").value.trim();
+      const name = rawName || "Untitled Golf Course";
       const location = document.getElementById("courseLoc").value.trim() || "Local Course";
-      const id =
-        name
-          .toLowerCase()
-          .replace(/[^a-z0-9]+/g, "-")
-          .replace(/(^-|-$)/g, "") || "course-" + Date.now();
+      const id = window.GolfLoader
+        ? GolfLoader.slugify(name)
+        : (name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "") || "course-" + Date.now());
+
+      const teeLabels = Array.from(
+        new Set(holesData.flatMap((h) => h.tees.map((t) => t.label)))
+      );
 
       const obj = {
         id,
         name,
         location,
+        city: location,
+        tee: `${location} • ${holesData.length} Holes`,
+        teeNames: teeLabels.length >= 4 ? teeLabels : ["T1", "T2", "T3", "T4"],
         center: courseCenter,
         holes: holesData.map((h) => {
           const teesClean = h.tees.map((t) => ({
@@ -639,13 +648,21 @@
             lat: t.lat,
             lng: t.lng
           }));
+          // Map { T1: 410, T2: 385, ... } so Scorecard tee selector pulls every tee box
+          const teesMap = {};
+          teesClean.forEach((t) => {
+            if (t.label && typeof t.yards === "number") {
+              teesMap[t.label] = t.yards;
+            }
+          });
           const primaryYards = teesClean[0]?.yards || 0;
           const entry = {
             hole: h.hole,
             par: h.par,
             yards: primaryYards,
             hcp: h.hcp,
-            tees: teesClean
+            tees: teesMap,
+            teePins: teesClean
           };
           if (h.green) entry.green = h.green;
           return entry;
@@ -671,6 +688,26 @@
       return [...filteredExisting, current];
     }
 
+    async function syncToLoader(showAlert = false) {
+      const rawName = document.getElementById("courseName").value.trim();
+      if (!rawName) {
+        if (showAlert) alert("Enter a course name first so it can be matched in the Scorecard.");
+        return;
+      }
+      if (!window.GolfLoader) return;
+
+      try {
+        const courseObj = buildCourseObject();
+        const saved = await GolfLoader.saveMappedCourse(courseObj);
+        if (showAlert) {
+          setStatus(`Saved "${saved.name}" (${saved.id}) to Scorecard loader.`);
+          alert(`Saved "${saved.name}" — search for it in the Scorecard now!`);
+        }
+      } catch (_) {
+        // Ignore silent auto-sync errors until user clicks Save
+      }
+    }
+
     function updateJson() {
       const combined = getCombinedList();
       document.getElementById("outputTitle").textContent =
@@ -678,7 +715,12 @@
           ? `courses.json Output (${combined.length} courses)`
           : "courses.json Output";
       document.getElementById("jsonOutput").value = JSON.stringify(combined, null, 2);
+      syncToLoader(false);
     }
+
+    document.getElementById("saveToScorecardBtn").addEventListener("click", () => {
+      syncToLoader(true);
+    });
 
     document.getElementById("importExistingInput").addEventListener("change", (e) => {
       const file = e.target.files[0];
