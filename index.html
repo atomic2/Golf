@@ -10,6 +10,7 @@
       location.replace(location.pathname + "/" + location.search + location.hash);
     }
   </script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/png" href="./icon-192.png" />
   <link rel="apple-touch-icon" href="./icon-192.png" />
@@ -52,7 +53,7 @@
       --red-bg: rgba(220, 38, 38, 0.14);
     }
 
-    * {
+    *, *::before, *::after {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
@@ -201,6 +202,22 @@
       background: var(--blue-bg);
       border: 1px solid var(--blue);
     }
+    .sponsor-media {
+      width: 112px;
+      height: 64px;
+      border-radius: 8px;
+      overflow: hidden;
+      background: #000;
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .sponsor-media img,
+    .sponsor-media video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
     .sponsor-tag {
       font-size: 0.68rem;
       font-weight: 700;
@@ -282,6 +299,54 @@
       min-width: 34px;
     }
 
+    /* Minimal Play Mode View */
+    .play-screen {
+      min-height: calc(100vh - 32px);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 18px;
+    }
+    .play-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .play-center {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 24px 18px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .play-yardage {
+      font-size: 3rem;
+      font-weight: 900;
+      color: var(--green);
+      line-height: 1.05;
+    }
+    .play-strokes-box {
+      background: var(--card-inner);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      text-align: center;
+    }
+    .play-stroke-num {
+      font-size: 2.6rem;
+      font-weight: 900;
+      min-width: 52px;
+    }
+    .play-big-btn {
+      width: 58px;
+      height: 58px;
+      font-size: 1.7rem;
+    }
+
     .table-wrap {
       overflow-x: auto;
       scrollbar-width: none;
@@ -342,14 +407,17 @@
   </style>
 </head>
 <body>
-  <div class="app">
+  <!-- SETUP / FULL SCORECARD VIEW -->
+  <div class="app" id="setupView">
     <div class="topbar">
       <div class="topbar-group">
         <a class="pill-btn" href="https://atomic2.github.io/?from=golf">← Apps</a>
         <a class="pill-btn" href="./mapper.html">Course Mapper</a>
+        <a class="pill-btn" href="./hub.html">Club Hub</a>
         <button class="pill-btn primary" id="installBtn">+ Add Shortcut</button>
       </div>
       <div class="topbar-group">
+        <button class="pill-btn active-gps" id="enterPlayModeBtn">▶ Play Mode</button>
         <button class="pill-btn" id="findNearestBtn">📍 Nearest Course</button>
         <button class="pill-btn" id="toggleBuilderBtn">+ Load / Create Course</button>
         <button class="pill-btn" id="themeBtn">☀ Light</button>
@@ -405,13 +473,14 @@
       </div>
     </div>
 
-    <!-- Sponsor Banner Slot -->
+    <!-- Sponsor Banner Slot (Populated Automatically From Course Hub) -->
     <div class="sponsor-banner hidden" id="sponsorBanner">
-      <div>
+      <div style="flex:1;">
         <div class="sponsor-tag">Course Sponsor</div>
         <div class="sponsor-title" id="sponsorName"></div>
         <div class="sponsor-desc" id="sponsorTagline"></div>
       </div>
+      <div class="sponsor-media hidden" id="sponsorMediaBox"></div>
       <a class="pill-btn primary" id="sponsorLink" href="#" target="_blank" rel="noopener">Offer</a>
     </div>
 
@@ -464,7 +533,49 @@
     </div>
   </div>
 
+  <!-- MINIMAL PLAY MODE VIEW (Yardages & Strokes Only) -->
+  <div class="app play-screen hidden" id="playView">
+    <div class="play-top">
+      <button class="pill-btn primary" id="exitPlayModeBtn">Scorecard &amp; Ads</button>
+      <div style="font-size:0.84rem; font-weight:700; color:var(--muted);" id="playToParBadge">To Par: E</div>
+    </div>
+
+    <div class="play-center">
+      <div class="hole-nav">
+        <button class="pill-btn" id="playPrevHoleBtn">← Prev</button>
+        <div>
+          <div style="font-size:1.45rem; font-weight:800;" id="playHoleTitle">Hole 1</div>
+          <div style="font-size:0.86rem; color:var(--muted);" id="playHoleSub">Par 4 • HCP 9</div>
+        </div>
+        <button class="pill-btn" id="playNextHoleBtn">Next →</button>
+      </div>
+
+      <div style="margin-top:8px;">
+        <div class="stat-label">Yardage</div>
+        <div class="play-yardage" id="playYardageVal">-- yds</div>
+        <div class="gps-sub" id="playYardageNote">Card yardage</div>
+      </div>
+    </div>
+
+    <div class="play-strokes-box">
+      <div class="stat-label">Strokes</div>
+      <div class="stepper-controls" style="gap:24px; margin-top:12px;">
+        <button class="step-btn play-big-btn" id="playStrokeMinus">−</button>
+        <div class="play-stroke-num" id="playStrokeVal">4</div>
+        <button class="step-btn play-big-btn" id="playStrokePlus">+</button>
+      </div>
+    </div>
+  </div>
+
   <script>
+    // =========================================================================
+    // HUB & SUPABASE CONFIG (Matches /Golf/hub.html)
+    // =========================================================================
+    const SUPABASE_URL = "";      // e.g. "https://xyzcompany.supabase.co"
+    const SUPABASE_ANON_KEY = ""; // e.g. "eyJhbGciOiJIUzI1NiIsInR5cCI6..."
+    const isLiveHub = Boolean(SUPABASE_URL && SUPABASE_ANON_KEY && window.supabase);
+    const sb = isLiveHub ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+
     const FALLBACK_COURSES = [
       {
         id: "default-9",
@@ -495,6 +606,8 @@
     let currentCourse = null;
     let activeHoleIdx = 0;
     let scores = {};
+    let appMode = "setup"; // "setup" | "play"
+    let wakeLock = null;
 
     let watchId = null;
     let latestPos = null;
@@ -504,6 +617,66 @@
     const courseSub = document.getElementById("courseSub");
     const scoreTable = document.getElementById("scoreTable");
 
+    function slugify(text = "") {
+      return text
+        .toString()
+        .toLowerCase()
+        .trim()
+        .replace(/\s+/g, "-")
+        .replace(/[^\w-]+/g, "")
+        .replace(/--+/g, "-")
+        .replace(/^-+|-+$/g, "");
+    }
+
+    function escapeHtml(str = "") {
+      return str.replace(/[&<>"']/g, (m) => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+      }[m]));
+    }
+
+    // =========================================================================
+    // PLAY MODE vs. SETUP MODE + WAKE LOCK
+    // =========================================================================
+    async function updateWakeLock(enable) {
+      if (!("wakeLock" in navigator)) return;
+      try {
+        if (enable && !wakeLock) {
+          wakeLock = await navigator.wakeLock.request("screen");
+          wakeLock.addEventListener("release", () => { wakeLock = null; });
+        } else if (!enable && wakeLock) {
+          await wakeLock.release();
+          wakeLock = null;
+        }
+      } catch (err) {
+        // Ignore wake lock errors on restricted browsers/battery saver
+      }
+    }
+
+    function setAppMode(mode) {
+      appMode = mode;
+      const isPlay = mode === "play";
+      document.getElementById("setupView").classList.toggle("hidden", isPlay);
+      document.getElementById("playView").classList.toggle("hidden", !isPlay);
+      updateWakeLock(isPlay);
+      renderAll();
+    }
+
+    document.getElementById("enterPlayModeBtn").addEventListener("click", () => setAppMode("play"));
+    document.getElementById("exitPlayModeBtn").addEventListener("click", () => setAppMode("setup"));
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && appMode === "play") {
+        updateWakeLock(true);
+      }
+    });
+
+    // =========================================================================
+    // GPS & YARDAGES
+    // =========================================================================
     function yardsBetween(lat1, lon1, lat2, lon2) {
       const R = 6371000;
       const toRad = (deg) => (deg * Math.PI) / 180;
@@ -539,6 +712,23 @@
       return best;
     }
 
+    function getCurrentYardageInfo(holeObj) {
+      if (holeObj.green && typeof holeObj.green.lat === "number" && latestPos) {
+        const toGreen = yardsBetween(latestPos.lat, latestPos.lng, holeObj.green.lat, holeObj.green.lng);
+        const acc = latestPos.accuracy ? `±${Math.round(latestPos.accuracy * 1.09361)} yds` : "GPS active";
+        return {
+          yardsText: `${toGreen} yds`,
+          noteText: `Live to Hole ${holeObj.hole} green (${acc})`
+        };
+      }
+      return {
+        yardsText: `${holeObj.yards || "--"} yds`,
+        noteText: holeObj.green && typeof holeObj.green.lat === "number"
+          ? `Green pinned — tap Live GPS`
+          : `Card yardage (Hole ${holeObj.hole})`
+      };
+    }
+
     function updateGpsDisplay() {
       const holeObj = currentCourse.holes[activeHoleIdx];
       const yardEl = document.getElementById("gpsYardageDisplay");
@@ -546,38 +736,18 @@
 
       let shotSuffix = "";
       if (shotStartPos && latestPos) {
-        const shotDist = yardsBetween(
-          shotStartPos.lat,
-          shotStartPos.lng,
-          latestPos.lat,
-          latestPos.lng
-        );
+        const shotDist = yardsBetween(shotStartPos.lat, shotStartPos.lng, latestPos.lat, latestPos.lng);
         shotSuffix = ` • Shot: ${shotDist} yds`;
       } else if (shotStartPos) {
         shotSuffix = " • Shot start marked";
       }
 
-      if (!holeObj.green || typeof holeObj.green.lat !== "number") {
-        yardEl.textContent = `${holeObj.yards || "--"} yds`;
-        statusEl.textContent = `Card yardage (no green GPS pin on Hole ${holeObj.hole})${shotSuffix}`;
-        return;
-      }
+      const info = getCurrentYardageInfo(holeObj);
+      yardEl.textContent = info.yardsText;
+      statusEl.textContent = info.noteText + shotSuffix;
 
-      if (!latestPos) {
-        yardEl.textContent = `${holeObj.yards || "--"} yds`;
-        statusEl.textContent = `Green pinned (${holeObj.green.lat.toFixed(4)}, ${holeObj.green.lng.toFixed(4)}) — tap Live GPS${shotSuffix}`;
-        return;
-      }
-
-      const toGreen = yardsBetween(
-        latestPos.lat,
-        latestPos.lng,
-        holeObj.green.lat,
-        holeObj.green.lng
-      );
-      yardEl.textContent = `${toGreen} yds`;
-      const acc = latestPos.accuracy ? `±${Math.round(latestPos.accuracy * 1.09361)} yds` : "GPS active";
-      statusEl.textContent = `Live to Hole ${holeObj.hole} green (${acc})${shotSuffix}`;
+      document.getElementById("playYardageVal").textContent = info.yardsText;
+      document.getElementById("playYardageNote").textContent = info.noteText + shotSuffix;
     }
 
     function startGpsWatch(onFirstFix = null) {
@@ -613,19 +783,12 @@
       );
     }
 
-    function stopGpsWatch() {
+    document.getElementById("toggleGpsBtn").addEventListener("click", () => {
       if (watchId !== null) {
         navigator.geolocation.clearWatch(watchId);
         watchId = null;
-      }
-      const btn = document.getElementById("toggleGpsBtn");
-      btn.classList.remove("active-gps");
-      btn.textContent = "Live GPS";
-    }
-
-    document.getElementById("toggleGpsBtn").addEventListener("click", () => {
-      if (watchId !== null) {
-        stopGpsWatch();
+        document.getElementById("toggleGpsBtn").classList.remove("active-gps");
+        document.getElementById("toggleGpsBtn").textContent = "Live GPS";
         updateGpsDisplay();
       } else {
         startGpsWatch();
@@ -649,11 +812,8 @@
         }
       };
 
-      if (latestPos) {
-        handlePoint(latestPos);
-      } else {
-        startGpsWatch(handlePoint);
-      }
+      if (latestPos) handlePoint(latestPos);
+      else startGpsWatch(handlePoint);
     });
 
     document.getElementById("findNearestBtn").addEventListener("click", () => {
@@ -680,18 +840,152 @@
       );
     });
 
-    async function initCourses() {
-      let loaded = [];
-      try {
-        const res = await fetch("./courses.json", { cache: "no-store" });
-        if (res.ok) loaded = await res.json();
-      } catch (e) {
-        console.warn("Using fallback course list:", e);
-      }
-      if (!Array.isArray(loaded) || loaded.length === 0) loaded = FALLBACK_COURSES;
+    // =========================================================================
+    // COURSE SYNC & HUB SPONSOR LOADER
+    // =========================================================================
+    function buildDefaultHoles(holeCount = 18, parSum = 72) {
+      const avgPar = Math.round(parSum / holeCount) || 4;
+      return Array.from({ length: holeCount }, (_, i) => ({
+        hole: i + 1,
+        par: avgPar,
+        yards: avgPar * 95,
+        hcp: i + 1
+      }));
+    }
 
+    async function fetchHubCourses() {
+      const normalized = [];
+      try {
+        if (isLiveHub) {
+          const { data, error } = await sb.from("courses").select("*").order("name");
+          if (!error && Array.isArray(data)) {
+            for (const row of data) {
+              normalized.push({
+                id: row.id,
+                name: row.name,
+                tee: row.city ? `${row.city} • Standard Tees` : "Standard Tees",
+                holes: Array.isArray(row.holes) && row.holes.length
+                  ? row.holes
+                  : buildDefaultHoles(row.holes_count || 18, row.par || 72)
+              });
+            }
+          }
+        } else {
+          const res = await fetch("./courses.json", { cache: "no-store" });
+          if (res.ok) {
+            const parsed = await res.json();
+            if (Array.isArray(parsed)) {
+              normalized.push(...parsed);
+            } else if (parsed && typeof parsed.courses === "object") {
+              for (const [id, c] of Object.entries(parsed.courses)) {
+                normalized.push({
+                  id,
+                  name: c.name || id,
+                  tee: c.city ? `${c.city} • Standard Tees` : (c.tee || "Standard Tees"),
+                  center: c.center,
+                  sponsor: c.sponsor,
+                  holes: Array.isArray(c.holes) && c.holes.length
+                    ? c.holes
+                    : buildDefaultHoles(c.holes_count || 18, c.par || 72)
+                });
+              }
+            }
+          }
+        }
+      } catch (e) {
+        // Offline or missing courses.json falls back cleanly
+      }
+      return normalized;
+    }
+
+    async function loadCourseSponsorsFromHub(course) {
+      const banner = document.getElementById("sponsorBanner");
+      const mediaBox = document.getElementById("sponsorMediaBox");
+      if (!banner || !course) return;
+
+      let activeAds = [];
+      try {
+        if (isLiveHub) {
+          const { data, error } = await sb
+            .from("course_ads")
+            .select("*")
+            .eq("course_id", course.id)
+            .eq("active", true)
+            .order("created_at", { ascending: false });
+          if (!error && Array.isArray(data)) activeAds = data;
+        } else {
+          activeAds = JSON.parse(localStorage.getItem(`demo_ads_${course.id}`) || "[]")
+            .filter((ad) => ad.active);
+        }
+      } catch (err) {
+        // Keep hidden on error
+      }
+
+      if (activeAds.length > 0) {
+        activeAds.forEach((ad) => {
+          if (ad.media_type === "image" && ad.media_url) {
+            const img = new Image();
+            img.src = ad.media_url;
+          }
+        });
+
+        const ad = activeAds[0];
+        banner.classList.remove("hidden");
+        document.getElementById("sponsorName").textContent = ad.title || "Course Sponsor";
+        document.getElementById("sponsorTagline").textContent = ad.tagline || "";
+
+        const link = document.getElementById("sponsorLink");
+        if (ad.link_url) {
+          link.classList.remove("hidden");
+          link.textContent = "View Offer";
+          link.href = ad.link_url;
+        } else {
+          link.classList.add("hidden");
+        }
+
+        if (ad.media_url) {
+          mediaBox.classList.remove("hidden");
+          mediaBox.innerHTML = ad.media_type === "video"
+            ? `<video src="${ad.media_url}" autoplay muted loop playsinline></video>`
+            : `<img src="${ad.media_url}" alt="${escapeHtml(ad.title || "Sponsor")}" />`;
+        } else {
+          mediaBox.classList.add("hidden");
+          mediaBox.innerHTML = "";
+        }
+        return;
+      }
+
+      // Fallback to embedded course.sponsor if present
+      if (course.sponsor && course.sponsor.name) {
+        banner.classList.remove("hidden");
+        mediaBox.classList.add("hidden");
+        mediaBox.innerHTML = "";
+        document.getElementById("sponsorName").textContent = course.sponsor.name;
+        document.getElementById("sponsorTagline").textContent = course.sponsor.tagline || "";
+        const link = document.getElementById("sponsorLink");
+        link.classList.remove("hidden");
+        link.textContent = course.sponsor.ctaText || "Learn More";
+        link.href = course.sponsor.ctaUrl || "#";
+        return;
+      }
+
+      banner.classList.add("hidden");
+      mediaBox.classList.add("hidden");
+      mediaBox.innerHTML = "";
+    }
+
+    async function initCourses() {
+      const hubLoaded = await fetchHubCourses();
+      const baseList = hubLoaded.length > 0 ? hubLoaded : FALLBACK_COURSES;
       const savedCustom = JSON.parse(localStorage.getItem("golf_custom_courses") || "[]");
-      courses = [...loaded, ...savedCustom];
+
+      // Deduplicate by normalized slug/id so hub courses and local courses never collide
+      const byId = new Map();
+      [...baseList, ...savedCustom].forEach((c) => {
+        if (!c || !c.id) return;
+        byId.set(c.id, c);
+      });
+      courses = Array.from(byId.values());
       scores = JSON.parse(localStorage.getItem("golf_scores") || "{}");
 
       renderCourseDropdown();
@@ -700,13 +994,13 @@
     }
 
     function renderCourseDropdown() {
-      courseSelect.innerHTML = courses.map(c =>
-        `<option value="${c.id}">${c.name}</option>`
+      courseSelect.innerHTML = courses.map((c) =>
+        `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)}</option>`
       ).join("");
     }
 
     function selectCourse(courseId) {
-      currentCourse = courses.find(c => c.id === courseId) || courses[0];
+      currentCourse = courses.find((c) => c.id === courseId) || courses[0];
       courseSelect.value = currentCourse.id;
       localStorage.setItem("golf_last_course", currentCourse.id);
       activeHoleIdx = 0;
@@ -718,21 +1012,13 @@
       if (!scores[currentCourse.id]) scores[currentCourse.id] = {};
       courseSub.textContent = `${currentCourse.tee || currentCourse.location || "Standard Tees"} • ${currentCourse.holes.length} Holes`;
 
-      const banner = document.getElementById("sponsorBanner");
-      if (currentCourse.sponsor && currentCourse.sponsor.name) {
-        banner.classList.remove("hidden");
-        document.getElementById("sponsorName").textContent = currentCourse.sponsor.name;
-        document.getElementById("sponsorTagline").textContent = currentCourse.sponsor.tagline || "";
-        const link = document.getElementById("sponsorLink");
-        link.textContent = currentCourse.sponsor.ctaText || "Learn More";
-        link.href = currentCourse.sponsor.ctaUrl || "#";
-      } else {
-        banner.classList.add("hidden");
-      }
-
+      loadCourseSponsorsFromHub(currentCourse);
       renderAll();
     }
 
+    // =========================================================================
+    // SCORING & RENDERING
+    // =========================================================================
     function getHoleEntry(holeObj) {
       const cScores = scores[currentCourse.id] || {};
       return cScores[holeObj.hole] || { strokes: null, putts: 2 };
@@ -745,17 +1031,42 @@
       renderAll();
     }
 
+    function stepStrokes(delta) {
+      const h = currentCourse.holes[activeHoleIdx];
+      const cur = getHoleEntry(h);
+      const base = cur.strokes === null ? h.par : cur.strokes;
+      setHoleEntry(h, Math.max(1, base + delta), cur.putts ?? 2);
+    }
+
+    function stepPutts(delta) {
+      const h = currentCourse.holes[activeHoleIdx];
+      const cur = getHoleEntry(h);
+      const strokes = cur.strokes === null ? h.par : cur.strokes;
+      setHoleEntry(h, strokes, Math.max(0, (cur.putts ?? 2) + delta));
+    }
+
+    function stepHole(delta) {
+      activeHoleIdx = (activeHoleIdx + delta + currentCourse.holes.length) % currentCourse.holes.length;
+      renderAll();
+    }
+
     function renderAll() {
       const holes = currentCourse.holes;
       const holeObj = holes[activeHoleIdx];
       const entry = getHoleEntry(holeObj);
+      const currentStrokes = entry.strokes ?? holeObj.par;
 
       document.getElementById("activeHoleTitle").textContent = `Hole ${holeObj.hole} of ${holes.length}`;
       document.getElementById("activeHoleInfo").textContent =
         `Par ${holeObj.par} • ${holeObj.yards || "-"} yds • HCP ${holeObj.hcp || "-"}`;
 
-      document.getElementById("strokeVal").textContent = entry.strokes ?? holeObj.par;
+      document.getElementById("strokeVal").textContent = currentStrokes;
       document.getElementById("puttVal").textContent = entry.putts ?? 2;
+
+      // Sync minimal Play Mode fields
+      document.getElementById("playHoleTitle").textContent = `Hole ${holeObj.hole}`;
+      document.getElementById("playHoleSub").textContent = `Par ${holeObj.par} • HCP ${holeObj.hcp || "-"}`;
+      document.getElementById("playStrokeVal").textContent = currentStrokes;
 
       updateGpsDisplay();
 
@@ -764,7 +1075,7 @@
       let totalPutts = 0;
       const coursePar = holes.reduce((sum, h) => sum + h.par, 0);
 
-      holes.forEach(h => {
+      holes.forEach((h) => {
         const s = scores[currentCourse.id]?.[h.hole];
         if (s && s.strokes !== null) {
           totalStrokes += s.strokes;
@@ -774,15 +1085,16 @@
       });
 
       const diff = totalStrokes - playedPar;
-      document.getElementById("statToPar").textContent =
-        playedPar === 0 ? "E" : (diff === 0 ? "E" : (diff > 0 ? `+${diff}` : `${diff}`));
+      const toParStr = playedPar === 0 ? "E" : (diff === 0 ? "E" : (diff > 0 ? `+${diff}` : `${diff}`));
+      document.getElementById("statToPar").textContent = toParStr;
+      document.getElementById("playToParBadge").textContent = `To Par: ${toParStr}`;
       document.getElementById("statStrokes").textContent = totalStrokes;
       document.getElementById("statCoursePar").textContent = coursePar;
       document.getElementById("statPutts").textContent = totalPutts;
 
-      const headerRow = `<tr><th>Hole</th>${holes.map(h => `<th>${h.hole}</th>`).join("")}<th>TOT</th></tr>`;
-      const yardRow = `<tr><td>Yards</td>${holes.map(h => `<td>${h.yards || "-"}</td>`).join("")}<td>${holes.reduce((a, b) => a + (b.yards || 0), 0)}</td></tr>`;
-      const parRow = `<tr><td>Par</td>${holes.map(h => `<td>${h.par}</td>`).join("")}<td>${coursePar}</td></tr>`;
+      const headerRow = `<tr><th>Hole</th>${holes.map((h) => `<th>${h.hole}</th>`).join("")}<th>TOT</th></tr>`;
+      const yardRow = `<tr><td>Yards</td>${holes.map((h) => `<td>${h.yards || "-"}</td>`).join("")}<td>${holes.reduce((a, b) => a + (b.yards || 0), 0)}</td></tr>`;
+      const parRow = `<tr><td>Par</td>${holes.map((h) => `<td>${h.par}</td>`).join("")}<td>${coursePar}</td></tr>`;
       const scoreRow = `<tr><td>Score</td>${holes.map((h, idx) => {
         const s = scores[currentCourse.id]?.[h.hole];
         const val = s && s.strokes !== null ? s.strokes : "-";
@@ -800,7 +1112,7 @@
 
       scoreTable.innerHTML = `<thead>${headerRow}</thead><tbody>${yardRow}${parRow}${scoreRow}</tbody>`;
 
-      scoreTable.querySelectorAll(".hole-cell").forEach(cell => {
+      scoreTable.querySelectorAll(".hole-cell").forEach((cell) => {
         cell.addEventListener("click", () => {
           activeHoleIdx = Number(cell.dataset.idx);
           renderAll();
@@ -808,43 +1120,18 @@
       });
     }
 
-    document.getElementById("strokePlus").addEventListener("click", () => {
-      const h = currentCourse.holes[activeHoleIdx];
-      const cur = getHoleEntry(h);
-      const next = cur.strokes === null ? h.par : cur.strokes + 1;
-      setHoleEntry(h, next, cur.putts ?? 2);
-    });
+    document.getElementById("strokePlus").addEventListener("click", () => stepStrokes(1));
+    document.getElementById("strokeMinus").addEventListener("click", () => stepStrokes(-1));
+    document.getElementById("puttPlus").addEventListener("click", () => stepPutts(1));
+    document.getElementById("puttMinus").addEventListener("click", () => stepPutts(-1));
+    document.getElementById("prevHoleBtn").addEventListener("click", () => stepHole(-1));
+    document.getElementById("nextHoleBtn").addEventListener("click", () => stepHole(1));
 
-    document.getElementById("strokeMinus").addEventListener("click", () => {
-      const h = currentCourse.holes[activeHoleIdx];
-      const cur = getHoleEntry(h);
-      const base = cur.strokes === null ? h.par : cur.strokes;
-      setHoleEntry(h, Math.max(1, base - 1), cur.putts ?? 2);
-    });
-
-    document.getElementById("puttPlus").addEventListener("click", () => {
-      const h = currentCourse.holes[activeHoleIdx];
-      const cur = getHoleEntry(h);
-      const strokes = cur.strokes === null ? h.par : cur.strokes;
-      setHoleEntry(h, strokes, (cur.putts ?? 2) + 1);
-    });
-
-    document.getElementById("puttMinus").addEventListener("click", () => {
-      const h = currentCourse.holes[activeHoleIdx];
-      const cur = getHoleEntry(h);
-      const strokes = cur.strokes === null ? h.par : cur.strokes;
-      setHoleEntry(h, strokes, Math.max(0, (cur.putts ?? 2) - 1));
-    });
-
-    document.getElementById("prevHoleBtn").addEventListener("click", () => {
-      activeHoleIdx = (activeHoleIdx - 1 + currentCourse.holes.length) % currentCourse.holes.length;
-      renderAll();
-    });
-
-    document.getElementById("nextHoleBtn").addEventListener("click", () => {
-      activeHoleIdx = (activeHoleIdx + 1) % currentCourse.holes.length;
-      renderAll();
-    });
+    // Play Mode controls
+    document.getElementById("playStrokePlus").addEventListener("click", () => stepStrokes(1));
+    document.getElementById("playStrokeMinus").addEventListener("click", () => stepStrokes(-1));
+    document.getElementById("playPrevHoleBtn").addEventListener("click", () => stepHole(-1));
+    document.getElementById("playNextHoleBtn").addEventListener("click", () => stepHole(1));
 
     courseSelect.addEventListener("change", (e) => selectCourse(e.target.value));
 
@@ -865,7 +1152,10 @@
       reader.onload = (ev) => {
         try {
           const parsed = JSON.parse(ev.target.result);
-          const incoming = Array.isArray(parsed) ? parsed : [parsed];
+          const incoming = (Array.isArray(parsed) ? parsed : [parsed]).map((c) => ({
+            ...c,
+            id: c.id || slugify(c.name || "course-" + Date.now())
+          }));
           const savedCustom = JSON.parse(localStorage.getItem("golf_custom_courses") || "[]");
           const updatedCustom = [...savedCustom, ...incoming];
           localStorage.setItem("golf_custom_courses", JSON.stringify(updatedCustom));
@@ -909,8 +1199,9 @@
         return;
       }
 
+      const slugId = slugify(name) || ("custom-" + Date.now());
       const newCourse = {
-        id: "custom-" + Date.now(),
+        id: slugId,
         name,
         tee: `Custom • ${pars.length} Holes`,
         holes: pars.map((par, i) => ({ hole: i + 1, par, yards: par * 95, hcp: i + 1 }))
@@ -920,7 +1211,10 @@
       savedCustom.push(newCourse);
       localStorage.setItem("golf_custom_courses", JSON.stringify(savedCustom));
 
-      courses.push(newCourse);
+      const existingIdx = courses.findIndex((c) => c.id === slugId);
+      if (existingIdx >= 0) courses[existingIdx] = newCourse;
+      else courses.push(newCourse);
+
       renderCourseDropdown();
       selectCourse(newCourse.id);
       nameInput.value = "";
