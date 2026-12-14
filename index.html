@@ -11,6 +11,7 @@
     }
   </script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="./course-loader.js"></script>
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/png" href="./icon-192.png" />
   <link rel="apple-touch-icon" href="./icon-192.png" />
@@ -123,24 +124,64 @@
       padding: 16px;
     }
 
-    .course-header {
+    /* Locked Searchable Course Dropdown */
+    .course-search-row {
       display: flex;
       justify-content: space-between;
-      align-items: center;
+      align-items: flex-start;
       gap: 12px;
       flex-wrap: wrap;
     }
 
-    select, input[type="text"] {
+    .picker-wrap {
+      position: relative;
+      flex: 1;
+      min-width: 240px;
+    }
+
+    input[type="text"] {
+      width: 100%;
       background: var(--card-inner);
       border: 1px solid var(--border);
       color: var(--text);
-      border-radius: 10px;
-      padding: 9px 12px;
-      font-size: 0.9rem;
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-size: 0.92rem;
+      font-weight: 600;
       outline: none;
     }
-    select:focus, input[type="text"]:focus { border-color: var(--blue); }
+    input[type="text"]:focus { border-color: var(--blue); }
+
+    .suggestions {
+      display: none;
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: calc(100% + 4px);
+      z-index: 30;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      max-height: 240px;
+      overflow-y: auto;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+      scrollbar-width: none;
+    }
+    .suggestions::-webkit-scrollbar { display: none; }
+
+    .suggestion-item {
+      padding: 10px 14px;
+      cursor: pointer;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .suggestion-item:last-child { border-bottom: none; }
+    .suggestion-item:hover { background: var(--hover); }
+    .suggestion-name { font-weight: 600; font-size: 0.9rem; }
+    .suggestion-meta { font-size: 0.76rem; color: var(--muted); }
 
     .summary-strip {
       display: grid;
@@ -192,6 +233,7 @@
       margin-top: 2px;
     }
 
+    /* Clubhouse Hub Sponsor Banner */
     .sponsor-banner {
       display: flex;
       justify-content: space-between;
@@ -203,8 +245,8 @@
       border: 1px solid var(--blue);
     }
     .sponsor-media {
-      width: 112px;
-      height: 64px;
+      width: 116px;
+      height: 66px;
       border-radius: 8px;
       overflow: hidden;
       background: #000;
@@ -391,18 +433,11 @@
     .score-bogey { background: var(--amber-bg); color: var(--amber); }
     .score-double { background: var(--red-bg); color: var(--red); }
 
-    .builder-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      margin-top: 10px;
-    }
-
     .hidden { display: none !important; }
 
     @media (max-width: 560px) {
       .summary-strip { grid-template-columns: repeat(2, 1fr); }
-      .steppers, .builder-grid { grid-template-columns: 1fr; }
+      .steppers { grid-template-columns: 1fr; }
     }
   </style>
 </head>
@@ -419,36 +454,23 @@
       <div class="topbar-group">
         <button class="pill-btn active-gps" id="enterPlayModeBtn">▶ Play Mode</button>
         <button class="pill-btn" id="findNearestBtn">📍 Nearest Course</button>
-        <button class="pill-btn" id="toggleBuilderBtn">+ Load / Create Course</button>
         <button class="pill-btn" id="themeBtn">☀ Light</button>
       </div>
     </div>
 
-    <!-- Course Loader / Quick Builder -->
-    <div class="card hidden" id="builderCard">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-        <strong>Load JSON File or Quick-Create Course</strong>
-        <button class="pill-btn" id="closeBuilderBtn">✕</button>
-      </div>
-      <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:12px;">
-        <input type="file" id="jsonFileInput" accept=".json" style="font-size:0.84rem;" />
-        <span style="font-size:0.8rem; color:var(--muted);">Upload a course <code>.json</code> file to add it immediately.</span>
-      </div>
-      <div class="builder-grid">
-        <input type="text" id="customName" placeholder="Course Name (e.g. Peel Village Golf Course)" />
-        <input type="text" id="customPars" placeholder="Pars comma-separated (e.g. 4,3,5,4,4,3,5,4,4)" />
-      </div>
-      <div style="margin-top:10px; display:flex; justify-content:flex-end;">
-        <button class="pill-btn primary" id="saveCustomCourseBtn">Save & Load Course</button>
-      </div>
-    </div>
-
-    <!-- Course Selector & Round Summary -->
+    <!-- Course Search (Pulled From Mapper) & Round Summary -->
     <div class="card">
-      <div class="course-header">
-        <div>
-          <select id="courseSelect" aria-label="Select Golf Course"></select>
-          <div id="courseSub" style="font-size:0.8rem; color:var(--muted); margin-top:4px;"></div>
+      <div class="course-search-row">
+        <div class="picker-wrap">
+          <input
+            type="text"
+            id="courseSearchInput"
+            placeholder="Search mapped golf course..."
+            autocomplete="off"
+            aria-label="Search mapped golf course"
+          />
+          <div class="suggestions" id="courseSuggestions"></div>
+          <div id="courseSub" style="font-size:0.8rem; color:var(--muted); margin-top:6px;"></div>
         </div>
         <button class="pill-btn" id="resetRoundBtn">Reset Scores</button>
       </div>
@@ -473,7 +495,7 @@
       </div>
     </div>
 
-    <!-- Sponsor Banner Slot (Populated Automatically From Course Hub) -->
+    <!-- Clubhouse Hub Sponsor Slot (Auto-loaded for selected course; hidden when empty) -->
     <div class="sponsor-banner hidden" id="sponsorBanner">
       <div style="flex:1;">
         <div class="sponsor-tag">Course Sponsor</div>
@@ -481,7 +503,7 @@
         <div class="sponsor-desc" id="sponsorTagline"></div>
       </div>
       <div class="sponsor-media hidden" id="sponsorMediaBox"></div>
-      <a class="pill-btn primary" id="sponsorLink" href="#" target="_blank" rel="noopener">Offer</a>
+      <a class="pill-btn primary" id="sponsorLink" href="#" target="_blank" rel="noopener">View Offer</a>
     </div>
 
     <!-- Active Hole Scoring & Live GPS Yardage -->
@@ -568,42 +590,26 @@
   </div>
 
   <script>
-    // =========================================================================
-    // HUB & SUPABASE CONFIG (Matches /Golf/hub.html)
-    // =========================================================================
-    const SUPABASE_URL = "";      // e.g. "https://xyzcompany.supabase.co"
-    const SUPABASE_ANON_KEY = ""; // e.g. "eyJhbGciOiJIUzI1NiIsInR5cCI6..."
-    const isLiveHub = Boolean(SUPABASE_URL && SUPABASE_ANON_KEY && window.supabase);
-    const sb = isLiveHub ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+    const FALLBACK_COURSE = {
+      id: "starter-practice-9",
+      name: "Starter Practice 9 (Map a course in Mapper)",
+      tee: "White • 3,152 yds",
+      center: { lat: 43.6712, lng: -79.7428 },
+      holes: [
+        { hole: 1, par: 4, yards: 365, hcp: 5 },
+        { hole: 2, par: 3, yards: 162, hcp: 9 },
+        { hole: 3, par: 5, yards: 510, hcp: 1 },
+        { hole: 4, par: 4, yards: 390, hcp: 3 },
+        { hole: 5, par: 4, yards: 340, hcp: 7 },
+        { hole: 6, par: 3, yards: 185, hcp: 6 },
+        { hole: 7, par: 5, yards: 495, hcp: 2 },
+        { hole: 8, par: 4, yards: 375, hcp: 4 },
+        { hole: 9, par: 4, yards: 330, hcp: 8 }
+      ]
+    };
 
-    const FALLBACK_COURSES = [
-      {
-        id: "default-9",
-        name: "Starter Practice 9 (Fallback)",
-        tee: "White • 3,152 yds",
-        center: { lat: 43.6712, lng: -79.7428 },
-        sponsor: {
-          name: "19th Hole Grill & Pub",
-          tagline: "15% off wings after your round.",
-          ctaText: "View Offer",
-          ctaUrl: "https://atomic2.github.io/"
-        },
-        holes: [
-          { hole: 1, par: 4, yards: 365, hcp: 5 },
-          { hole: 2, par: 3, yards: 162, hcp: 9 },
-          { hole: 3, par: 5, yards: 510, hcp: 1 },
-          { hole: 4, par: 4, yards: 390, hcp: 3 },
-          { hole: 5, par: 4, yards: 340, hcp: 7 },
-          { hole: 6, par: 3, yards: 185, hcp: 6 },
-          { hole: 7, par: 5, yards: 495, hcp: 2 },
-          { hole: 8, par: 4, yards: 375, hcp: 4 },
-          { hole: 9, par: 4, yards: 330, hcp: 8 }
-        ]
-      }
-    ];
-
-    let courses = [];
-    let currentCourse = null;
+    let allMappedCourses = [];
+    let currentCourse = FALLBACK_COURSE;
     let activeHoleIdx = 0;
     let scores = {};
     let appMode = "setup"; // "setup" | "play"
@@ -613,23 +619,13 @@
     let latestPos = null;
     let shotStartPos = null;
 
-    const courseSelect = document.getElementById("courseSelect");
+    const searchInput = document.getElementById("courseSearchInput");
+    const suggestionsBox = document.getElementById("courseSuggestions");
     const courseSub = document.getElementById("courseSub");
     const scoreTable = document.getElementById("scoreTable");
 
-    function slugify(text = "") {
-      return text
-        .toString()
-        .toLowerCase()
-        .trim()
-        .replace(/\s+/g, "-")
-        .replace(/[^\w-]+/g, "")
-        .replace(/--+/g, "-")
-        .replace(/^-+|-+$/g, "");
-    }
-
     function escapeHtml(str = "") {
-      return str.replace(/[&<>"']/g, (m) => ({
+      return String(str).replace(/[&<>"']/g, (m) => ({
         "&": "&amp;",
         "<": "&lt;",
         ">": "&gt;",
@@ -651,9 +647,7 @@
           await wakeLock.release();
           wakeLock = null;
         }
-      } catch (err) {
-        // Ignore wake lock errors on restricted browsers/battery saver
-      }
+      } catch (_) {}
     }
 
     function setAppMode(mode) {
@@ -675,7 +669,143 @@
     });
 
     // =========================================================================
-    // GPS & YARDAGES
+    // LOCKED COURSE AUTOCOMPLETE (Reads Mapped Courses via GolfLoader)
+    // =========================================================================
+    function renderCourseSuggestions(query) {
+      const matches = window.GolfLoader
+        ? GolfLoader.searchCourses(query)
+        : allMappedCourses.filter((c) => c.name.toLowerCase().includes(query.trim().toLowerCase()));
+
+      if (matches.length === 0) {
+        suggestionsBox.innerHTML = `
+          <div class="suggestion-item" style="cursor:default;">
+            <span class="suggestion-meta">No mapped course found — map it in Course Mapper first</span>
+          </div>`;
+        suggestionsBox.style.display = "block";
+        return;
+      }
+
+      suggestionsBox.innerHTML = matches
+        .map(
+          (c) => `
+          <div class="suggestion-item" data-id="${escapeHtml(c.id)}">
+            <div>
+              <div class="suggestion-name">${escapeHtml(c.name)}</div>
+              <div class="suggestion-meta">${escapeHtml(c.tee || "")} • ${c.holes.length} Holes</div>
+            </div>
+            <span class="suggestion-meta">${escapeHtml(c.id)}</span>
+          </div>
+        `
+        )
+        .join("");
+      suggestionsBox.style.display = "block";
+    }
+
+    searchInput.addEventListener("focus", () => {
+      searchInput.select();
+      renderCourseSuggestions("");
+    });
+
+    searchInput.addEventListener("input", () => {
+      renderCourseSuggestions(searchInput.value);
+    });
+
+    suggestionsBox.addEventListener("mousedown", (e) => {
+      const row = e.target.closest(".suggestion-item[data-id]");
+      if (!row) return;
+      suggestionsBox.style.display = "none";
+      loadCourseById(row.dataset.id);
+    });
+
+    searchInput.addEventListener("blur", () => {
+      setTimeout(() => {
+        suggestionsBox.style.display = "none";
+        // Always revert input text to the confirmed mapped course name (prevents typos)
+        if (currentCourse) searchInput.value = currentCourse.name;
+      }, 140);
+    });
+
+    // =========================================================================
+    // LOAD MAPPED COURSE + FETCH CLUBHOUSE HUB BANNERS
+    // =========================================================================
+    async function initApp() {
+      scores = JSON.parse(localStorage.getItem("golf_scores") || "{}");
+
+      if (window.GolfLoader) {
+        allMappedCourses = await GolfLoader.loadAllCourses();
+      }
+      if (allMappedCourses.length === 0) {
+        allMappedCourses = [FALLBACK_COURSE];
+      }
+
+      const lastId = localStorage.getItem("golf_last_course") || allMappedCourses[0].id;
+      await loadCourseById(lastId);
+    }
+
+    async function loadCourseById(courseId) {
+      let course = allMappedCourses.find((c) => c.id === courseId) || allMappedCourses[0];
+      let ads = [];
+
+      if (window.GolfLoader) {
+        const bundle = await GolfLoader.getCourseBundle(course.id);
+        if (bundle.course) course = bundle.course;
+        ads = bundle.ads || [];
+      }
+
+      currentCourse = course;
+      searchInput.value = currentCourse.name;
+      localStorage.setItem("golf_last_course", currentCourse.id);
+      activeHoleIdx = 0;
+      shotStartPos = null;
+
+      const shotBtn = document.getElementById("measureShotBtn");
+      shotBtn.textContent = "Mark Shot";
+      shotBtn.classList.remove("active-gps");
+
+      if (!scores[currentCourse.id]) scores[currentCourse.id] = {};
+      courseSub.textContent = `${currentCourse.tee || "Mapped Layout"} • ${currentCourse.holes.length} Holes`;
+
+      renderHubSponsors(ads);
+      renderAll();
+    }
+
+    function renderHubSponsors(ads) {
+      const banner = document.getElementById("sponsorBanner");
+      const mediaBox = document.getElementById("sponsorMediaBox");
+
+      if (!Array.isArray(ads) || ads.length === 0) {
+        banner.classList.add("hidden");
+        mediaBox.classList.add("hidden");
+        mediaBox.innerHTML = "";
+        return;
+      }
+
+      const ad = ads[0];
+      banner.classList.remove("hidden");
+      document.getElementById("sponsorName").textContent = ad.title || "Course Sponsor";
+      document.getElementById("sponsorTagline").textContent = ad.tagline || "";
+
+      const link = document.getElementById("sponsorLink");
+      if (ad.link_url) {
+        link.classList.remove("hidden");
+        link.href = ad.link_url;
+      } else {
+        link.classList.add("hidden");
+      }
+
+      if (ad.media_url) {
+        mediaBox.classList.remove("hidden");
+        mediaBox.innerHTML = ad.media_type === "video"
+          ? `<video src="${ad.media_url}" autoplay muted loop playsinline></video>`
+          : `<img src="${ad.media_url}" alt="${escapeHtml(ad.title || "Sponsor")}" />`;
+      } else {
+        mediaBox.classList.add("hidden");
+        mediaBox.innerHTML = "";
+      }
+    }
+
+    // =========================================================================
+    // GPS & YARDAGES (Uses Green & Tee Coordinates Saved in Mapper)
     // =========================================================================
     function yardsBetween(lat1, lon1, lat2, lon2) {
       const R = 6371000;
@@ -693,14 +823,14 @@
       if (course.center && typeof course.center.lat === "number" && typeof course.center.lng === "number") {
         return course.center;
       }
-      const firstGreen = course.holes?.find(h => h.green && typeof h.green.lat === "number");
+      const firstGreen = course.holes?.find((h) => h.green && typeof h.green.lat === "number");
       return firstGreen ? firstGreen.green : null;
     }
 
     function findNearestCourse(lat, lng) {
       let best = null;
       let bestYards = Infinity;
-      for (const c of courses) {
+      for (const c of allMappedCourses) {
         const anchor = getCourseAnchor(c);
         if (!anchor) continue;
         const dist = yardsBetween(lat, lng, anchor.lat, anchor.lng);
@@ -725,7 +855,7 @@
         yardsText: `${holeObj.yards || "--"} yds`,
         noteText: holeObj.green && typeof holeObj.green.lat === "number"
           ? `Green pinned — tap Live GPS`
-          : `Card yardage (Hole ${holeObj.hole})`
+          : `Mapped yardage (Hole ${holeObj.hole})`
       };
     }
 
@@ -827,194 +957,18 @@
           };
           const match = findNearestCourse(pos.coords.latitude, pos.coords.longitude);
           if (match) {
-            selectCourse(match.course.id);
+            loadCourseById(match.course.id);
             const miles = (match.yards / 1760).toFixed(1);
             document.getElementById("gpsStatusText").textContent =
               `Selected ${match.course.name} (~${match.yards} yds / ${miles} mi away)`;
           } else {
-            alert("No courses have center or green coordinates yet.");
+            alert("No mapped courses have GPS coordinates yet.");
           }
         },
         (err) => alert("Could not get location: " + err.message),
         { enableHighAccuracy: true, timeout: 10000 }
       );
     });
-
-    // =========================================================================
-    // COURSE SYNC & HUB SPONSOR LOADER
-    // =========================================================================
-    function buildDefaultHoles(holeCount = 18, parSum = 72) {
-      const avgPar = Math.round(parSum / holeCount) || 4;
-      return Array.from({ length: holeCount }, (_, i) => ({
-        hole: i + 1,
-        par: avgPar,
-        yards: avgPar * 95,
-        hcp: i + 1
-      }));
-    }
-
-    async function fetchHubCourses() {
-      const normalized = [];
-      try {
-        if (isLiveHub) {
-          const { data, error } = await sb.from("courses").select("*").order("name");
-          if (!error && Array.isArray(data)) {
-            for (const row of data) {
-              normalized.push({
-                id: row.id,
-                name: row.name,
-                tee: row.city ? `${row.city} • Standard Tees` : "Standard Tees",
-                holes: Array.isArray(row.holes) && row.holes.length
-                  ? row.holes
-                  : buildDefaultHoles(row.holes_count || 18, row.par || 72)
-              });
-            }
-          }
-        } else {
-          const res = await fetch("./courses.json", { cache: "no-store" });
-          if (res.ok) {
-            const parsed = await res.json();
-            if (Array.isArray(parsed)) {
-              normalized.push(...parsed);
-            } else if (parsed && typeof parsed.courses === "object") {
-              for (const [id, c] of Object.entries(parsed.courses)) {
-                normalized.push({
-                  id,
-                  name: c.name || id,
-                  tee: c.city ? `${c.city} • Standard Tees` : (c.tee || "Standard Tees"),
-                  center: c.center,
-                  sponsor: c.sponsor,
-                  holes: Array.isArray(c.holes) && c.holes.length
-                    ? c.holes
-                    : buildDefaultHoles(c.holes_count || 18, c.par || 72)
-                });
-              }
-            }
-          }
-        }
-      } catch (e) {
-        // Offline or missing courses.json falls back cleanly
-      }
-      return normalized;
-    }
-
-    async function loadCourseSponsorsFromHub(course) {
-      const banner = document.getElementById("sponsorBanner");
-      const mediaBox = document.getElementById("sponsorMediaBox");
-      if (!banner || !course) return;
-
-      let activeAds = [];
-      try {
-        if (isLiveHub) {
-          const { data, error } = await sb
-            .from("course_ads")
-            .select("*")
-            .eq("course_id", course.id)
-            .eq("active", true)
-            .order("created_at", { ascending: false });
-          if (!error && Array.isArray(data)) activeAds = data;
-        } else {
-          activeAds = JSON.parse(localStorage.getItem(`demo_ads_${course.id}`) || "[]")
-            .filter((ad) => ad.active);
-        }
-      } catch (err) {
-        // Keep hidden on error
-      }
-
-      if (activeAds.length > 0) {
-        activeAds.forEach((ad) => {
-          if (ad.media_type === "image" && ad.media_url) {
-            const img = new Image();
-            img.src = ad.media_url;
-          }
-        });
-
-        const ad = activeAds[0];
-        banner.classList.remove("hidden");
-        document.getElementById("sponsorName").textContent = ad.title || "Course Sponsor";
-        document.getElementById("sponsorTagline").textContent = ad.tagline || "";
-
-        const link = document.getElementById("sponsorLink");
-        if (ad.link_url) {
-          link.classList.remove("hidden");
-          link.textContent = "View Offer";
-          link.href = ad.link_url;
-        } else {
-          link.classList.add("hidden");
-        }
-
-        if (ad.media_url) {
-          mediaBox.classList.remove("hidden");
-          mediaBox.innerHTML = ad.media_type === "video"
-            ? `<video src="${ad.media_url}" autoplay muted loop playsinline></video>`
-            : `<img src="${ad.media_url}" alt="${escapeHtml(ad.title || "Sponsor")}" />`;
-        } else {
-          mediaBox.classList.add("hidden");
-          mediaBox.innerHTML = "";
-        }
-        return;
-      }
-
-      // Fallback to embedded course.sponsor if present
-      if (course.sponsor && course.sponsor.name) {
-        banner.classList.remove("hidden");
-        mediaBox.classList.add("hidden");
-        mediaBox.innerHTML = "";
-        document.getElementById("sponsorName").textContent = course.sponsor.name;
-        document.getElementById("sponsorTagline").textContent = course.sponsor.tagline || "";
-        const link = document.getElementById("sponsorLink");
-        link.classList.remove("hidden");
-        link.textContent = course.sponsor.ctaText || "Learn More";
-        link.href = course.sponsor.ctaUrl || "#";
-        return;
-      }
-
-      banner.classList.add("hidden");
-      mediaBox.classList.add("hidden");
-      mediaBox.innerHTML = "";
-    }
-
-    async function initCourses() {
-      const hubLoaded = await fetchHubCourses();
-      const baseList = hubLoaded.length > 0 ? hubLoaded : FALLBACK_COURSES;
-      const savedCustom = JSON.parse(localStorage.getItem("golf_custom_courses") || "[]");
-
-      // Deduplicate by normalized slug/id so hub courses and local courses never collide
-      const byId = new Map();
-      [...baseList, ...savedCustom].forEach((c) => {
-        if (!c || !c.id) return;
-        byId.set(c.id, c);
-      });
-      courses = Array.from(byId.values());
-      scores = JSON.parse(localStorage.getItem("golf_scores") || "{}");
-
-      renderCourseDropdown();
-      const lastId = localStorage.getItem("golf_last_course") || courses[0].id;
-      selectCourse(lastId);
-    }
-
-    function renderCourseDropdown() {
-      courseSelect.innerHTML = courses.map((c) =>
-        `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)}</option>`
-      ).join("");
-    }
-
-    function selectCourse(courseId) {
-      currentCourse = courses.find((c) => c.id === courseId) || courses[0];
-      courseSelect.value = currentCourse.id;
-      localStorage.setItem("golf_last_course", currentCourse.id);
-      activeHoleIdx = 0;
-      shotStartPos = null;
-      const shotBtn = document.getElementById("measureShotBtn");
-      shotBtn.textContent = "Mark Shot";
-      shotBtn.classList.remove("active-gps");
-
-      if (!scores[currentCourse.id]) scores[currentCourse.id] = {};
-      courseSub.textContent = `${currentCourse.tee || currentCourse.location || "Standard Tees"} • ${currentCourse.holes.length} Holes`;
-
-      loadCourseSponsorsFromHub(currentCourse);
-      renderAll();
-    }
 
     // =========================================================================
     // SCORING & RENDERING
@@ -1063,7 +1017,6 @@
       document.getElementById("strokeVal").textContent = currentStrokes;
       document.getElementById("puttVal").textContent = entry.putts ?? 2;
 
-      // Sync minimal Play Mode fields
       document.getElementById("playHoleTitle").textContent = `Hole ${holeObj.hole}`;
       document.getElementById("playHoleSub").textContent = `Par ${holeObj.par} • HCP ${holeObj.hcp || "-"}`;
       document.getElementById("playStrokeVal").textContent = currentStrokes;
@@ -1127,99 +1080,15 @@
     document.getElementById("prevHoleBtn").addEventListener("click", () => stepHole(-1));
     document.getElementById("nextHoleBtn").addEventListener("click", () => stepHole(1));
 
-    // Play Mode controls
     document.getElementById("playStrokePlus").addEventListener("click", () => stepStrokes(1));
     document.getElementById("playStrokeMinus").addEventListener("click", () => stepStrokes(-1));
     document.getElementById("playPrevHoleBtn").addEventListener("click", () => stepHole(-1));
     document.getElementById("playNextHoleBtn").addEventListener("click", () => stepHole(1));
 
-    courseSelect.addEventListener("change", (e) => selectCourse(e.target.value));
-
     document.getElementById("resetRoundBtn").addEventListener("click", () => {
       scores[currentCourse.id] = {};
       localStorage.setItem("golf_scores", JSON.stringify(scores));
       renderAll();
-    });
-
-    const builderCard = document.getElementById("builderCard");
-    document.getElementById("toggleBuilderBtn").addEventListener("click", () => builderCard.classList.toggle("hidden"));
-    document.getElementById("closeBuilderBtn").addEventListener("click", () => builderCard.classList.add("hidden"));
-
-    document.getElementById("jsonFileInput").addEventListener("change", (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = (ev) => {
-        try {
-          const parsed = JSON.parse(ev.target.result);
-          const incoming = (Array.isArray(parsed) ? parsed : [parsed]).map((c) => ({
-            ...c,
-            id: c.id || slugify(c.name || "course-" + Date.now())
-          }));
-          const savedCustom = JSON.parse(localStorage.getItem("golf_custom_courses") || "[]");
-          const updatedCustom = [...savedCustom, ...incoming];
-          localStorage.setItem("golf_custom_courses", JSON.stringify(updatedCustom));
-          courses = [...courses, ...incoming];
-          renderCourseDropdown();
-          selectCourse(incoming[0].id);
-          builderCard.classList.add("hidden");
-        } catch (err) {
-          alert("Invalid JSON course format.");
-        }
-      };
-      reader.readAsText(file);
-    });
-
-    document.getElementById("saveCustomCourseBtn").addEventListener("click", () => {
-      const nameInput = document.getElementById("customName");
-      const parsInput = document.getElementById("customPars");
-      const name = nameInput.value.trim();
-      const parsRaw = parsInput.value.trim();
-
-      if (!name) {
-        alert("Please enter a course name.");
-        nameInput.focus();
-        return;
-      }
-
-      if (!parsRaw) {
-        alert("Please enter hole pars separated by commas (e.g. 4,3,5,4,4,3,5,4,4).");
-        parsInput.focus();
-        return;
-      }
-
-      const cleaned = parsRaw.replace(/[()\s]/g, "");
-      const pars = cleaned
-        .split(",")
-        .map((n) => parseInt(n, 10))
-        .filter((n) => !Number.isNaN(n) && n >= 3 && n <= 6);
-
-      if (pars.length === 0) {
-        alert("No valid pars found. Use numbers 3–6 separated by commas, like 4,3,5,4,4,3,5,4,4.");
-        return;
-      }
-
-      const slugId = slugify(name) || ("custom-" + Date.now());
-      const newCourse = {
-        id: slugId,
-        name,
-        tee: `Custom • ${pars.length} Holes`,
-        holes: pars.map((par, i) => ({ hole: i + 1, par, yards: par * 95, hcp: i + 1 }))
-      };
-
-      const savedCustom = JSON.parse(localStorage.getItem("golf_custom_courses") || "[]");
-      savedCustom.push(newCourse);
-      localStorage.setItem("golf_custom_courses", JSON.stringify(savedCustom));
-
-      const existingIdx = courses.findIndex((c) => c.id === slugId);
-      if (existingIdx >= 0) courses[existingIdx] = newCourse;
-      else courses.push(newCourse);
-
-      renderCourseDropdown();
-      selectCourse(newCourse.id);
-      nameInput.value = "";
-      parsInput.value = "";
-      builderCard.classList.add("hidden");
     });
 
     const themeBtn = document.getElementById("themeBtn");
@@ -1262,7 +1131,7 @@
       navigator.serviceWorker.register("./sw.js").catch(() => {});
     }
 
-    initCourses();
+    initApp();
   </script>
 </body>
 </html>
