@@ -1,0 +1,1097 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Golf Course Sponsor Hub • atomic2</title>
+  <meta name="theme-color" content="#0f1012" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg: #0f1012;
+      --card: #17181c;
+      --card-inner: #1d1f24;
+      --border: #2a2d35;
+      --hover: #262930;
+      --text: #f1f3f5;
+      --muted: #8a8f98;
+      --blue: #3b66f5;
+      --blue-bg: rgba(59, 102, 245, 0.16);
+      --blue-text: #8ab4ff;
+      --green: #22c55e;
+      --green-bg: rgba(34, 197, 94, 0.16);
+      --amber: #f59e0b;
+      --amber-bg: rgba(245, 158, 11, 0.16);
+      --red: #ef4444;
+      --red-bg: rgba(239, 68, 68, 0.16);
+    }
+
+    [data-theme="light"] {
+      --bg: #f3f5f8;
+      --card: #ffffff;
+      --card-inner: #f1f3f7;
+      --border: #d8dee9;
+      --hover: #e4e8f0;
+      --text: #111827;
+      --muted: #5f6b7c;
+      --blue: #2563eb;
+      --blue-bg: rgba(37, 99, 235, 0.12);
+      --blue-text: #1d4ed8;
+      --green: #16a34a;
+      --green-bg: rgba(22, 163, 74, 0.14);
+      --amber: #d97706;
+      --amber-bg: rgba(217, 119, 6, 0.14);
+      --red: #dc2626;
+      --red-bg: rgba(220, 38, 38, 0.12);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      min-height: 100vh;
+      padding: 20px 16px;
+      scrollbar-width: none;
+    }
+    html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; }
+
+    .wrap {
+      max-width: 820px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px 20px;
+    }
+
+    .header h1 {
+      font-size: 1.35rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .header p {
+      font-size: 0.84rem;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+
+    .nav-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .pill-btn {
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 0.82rem;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .pill-btn:hover { background: var(--hover); }
+    .pill-btn.primary {
+      background: var(--blue-bg);
+      border-color: var(--blue);
+      color: var(--blue-text);
+    }
+    .pill-btn.green {
+      background: var(--green-bg);
+      border-color: var(--green);
+      color: var(--green);
+    }
+    .pill-btn.danger {
+      background: var(--red-bg);
+      border-color: var(--red);
+      color: var(--red);
+    }
+    .pill-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .card-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: var(--green-bg);
+      color: var(--green);
+    }
+    .badge.amber { background: var(--amber-bg); color: var(--amber); }
+    .badge.blue { background: var(--blue-bg); color: var(--blue-text); }
+
+    label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    input[type="text"],
+    input[type="email"],
+    input[type="password"],
+    input[type="url"] {
+      width: 100%;
+      background: var(--card-inner);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 11px 14px;
+      font-size: 0.9rem;
+      outline: none;
+    }
+    input:focus { border-color: var(--blue); }
+
+    .picker-wrap { position: relative; }
+
+    .suggestions {
+      display: none;
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: calc(100% + 4px);
+      z-index: 30;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      max-height: 230px;
+      overflow-y: auto;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+      scrollbar-width: none;
+    }
+    .suggestions::-webkit-scrollbar { display: none; }
+
+    .suggestion-item {
+      padding: 10px 14px;
+      cursor: pointer;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .suggestion-item:last-child { border-bottom: none; }
+    .suggestion-item:hover { background: var(--hover); }
+
+    .suggestion-name { font-weight: 600; font-size: 0.9rem; }
+    .suggestion-meta { font-size: 0.76rem; color: var(--muted); }
+
+    .selected-chip {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--blue-bg);
+      border: 1px solid var(--blue);
+      color: var(--blue-text);
+      padding: 10px 14px;
+      border-radius: 12px;
+      font-size: 0.88rem;
+      font-weight: 600;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    @media (max-width: 640px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+
+    .tabs {
+      display: flex;
+      gap: 8px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+    }
+
+    .dropzone {
+      border: 2px dashed var(--border);
+      background: var(--card-inner);
+      border-radius: 14px;
+      padding: 26px 16px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .dropzone.dragover {
+      border-color: var(--blue);
+      background: var(--blue-bg);
+    }
+    .dropzone strong {
+      display: block;
+      font-size: 0.95rem;
+      margin-bottom: 4px;
+    }
+    .dropzone span {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .preview-box {
+      display: none;
+      background: var(--card-inner);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      text-align: center;
+    }
+    .preview-box img,
+    .preview-box video {
+      max-width: 100%;
+      max-height: 220px;
+      border-radius: 10px;
+      object-fit: contain;
+    }
+
+    .ad-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .ad-item {
+      background: var(--card-inner);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      display: grid;
+      grid-template-columns: 140px 1fr auto;
+      gap: 14px;
+      align-items: center;
+    }
+    @media (max-width: 640px) {
+      .ad-item { grid-template-columns: 1fr; }
+    }
+
+    .ad-thumb {
+      width: 100%;
+      height: 84px;
+      border-radius: 10px;
+      object-fit: cover;
+      background: var(--bg);
+      border: 1px solid var(--border);
+    }
+
+    .ad-info h4 { font-size: 0.95rem; font-weight: 700; }
+    .ad-info p { font-size: 0.82rem; color: var(--muted); margin-top: 3px; }
+    .ad-info small {
+      display: inline-block;
+      margin-top: 5px;
+      font-size: 0.74rem;
+      color: var(--blue-text);
+    }
+
+    .ad-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .status-msg {
+      font-size: 0.83rem;
+      padding: 10px 12px;
+      border-radius: 10px;
+      display: none;
+    }
+    .status-msg.error {
+      display: block;
+      background: var(--red-bg);
+      color: var(--red);
+      border: 1px solid var(--red);
+    }
+    .status-msg.ok {
+      display: block;
+      background: var(--green-bg);
+      color: var(--green);
+      border: 1px solid var(--green);
+    }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <!-- Top Header -->
+    <div class="header">
+      <div>
+        <h1>Golf Course Sponsor Hub</h1>
+        <p>Manage club banners and promo clips shown on the Golf Scorecard</p>
+      </div>
+      <div class="nav-row">
+        <a class="pill-btn" href="/">← Apps</a>
+        <a class="pill-btn" href="/Golf/">Scorecard</a>
+        <button class="pill-btn" id="themeBtn">☀ Light</button>
+      </div>
+    </div>
+
+    <!-- Mode Banner (shows Demo Mode until Supabase keys are pasted) -->
+    <div id="demoNotice" class="status-msg ok hidden">
+      Local Preview Mode active — add your Supabase URL &amp; Anon Key in <code>hub.html</code> to enable live multi-course login and cloud banner storage.
+    </div>
+
+    <!-- Step 1: Locked Course Autocomplete Selector -->
+    <div class="card" id="courseStepCard">
+      <div class="card-title">
+        <span>1. Select Your Golf Course</span>
+        <span class="badge blue" id="courseCountBadge">Loading courses...</span>
+      </div>
+
+      <div class="picker-wrap">
+        <label for="courseSearchInput">Start typing your course name and pick from the list</label>
+        <input
+          type="text"
+          id="courseSearchInput"
+          placeholder="e.g. Granite Ridge, Rattlesnake Point..."
+          autocomplete="off"
+        />
+        <div class="suggestions" id="courseSuggestions"></div>
+      </div>
+
+      <div class="selected-chip" id="selectedCourseChip">
+        <span id="selectedCourseLabel"></span>
+        <button class="pill-btn" type="button" id="clearCourseBtn">Change Course</button>
+      </div>
+    </div>
+
+    <!-- Step 2: Course Credentials Gate -->
+    <div class="card hidden" id="authCard">
+      <div class="card-title">
+        <span>2. Course Hub Credentials</span>
+        <span class="badge amber" id="authCourseSlug"></span>
+      </div>
+
+      <div class="tabs">
+        <button type="button" class="pill-btn primary" id="tabSignIn">Sign In</button>
+        <button type="button" class="pill-btn" id="tabRegister">Create Course Login</button>
+      </div>
+
+      <form id="authForm" class="grid-2">
+        <div>
+          <label for="authEmail">Club Manager Email</label>
+          <input type="email" id="authEmail" placeholder="proshop@yourgolfclub.com" required />
+        </div>
+        <div>
+          <label for="authPassword">Password</label>
+          <input type="password" id="authPassword" placeholder="Minimum 6 characters" minlength="6" required />
+        </div>
+        <div id="inviteCodeWrap" class="hidden" style="grid-column: 1 / -1;">
+          <label for="inviteCodeInput">Course Claim / Invite Code (optional if enabled)</label>
+          <input type="text" id="inviteCodeInput" placeholder="Enter invite code provided by hub admin" />
+        </div>
+        <div style="grid-column: 1 / -1; display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+          <button type="submit" class="pill-btn primary" id="authSubmitBtn">Sign In to Course Hub</button>
+          <span style="font-size: 0.78rem; color: var(--muted);">
+            Each login is locked strictly to the selected course ID.
+          </span>
+        </div>
+      </form>
+
+      <div id="authStatus" class="status-msg"></div>
+    </div>
+
+    <!-- Step 3: Authenticated Course Banner & Video Manager -->
+    <div class="card hidden" id="managerCard">
+      <div class="card-title">
+        <div>
+          <span id="managerCourseName">Course Hub</span>
+          <span class="badge" style="margin-left: 8px;">Authenticated</span>
+        </div>
+        <button type="button" class="pill-btn" id="signOutBtn">Sign Out</button>
+      </div>
+
+      <!-- Drag and Drop Uploader -->
+      <div class="dropzone" id="dropzone">
+        <strong>Drag &amp; drop a sponsor banner or short promo video here</strong>
+        <span>or tap to choose a file • PNG, JPG, WebP, MP4, WebM (max 15 MB)</span>
+        <input type="file" id="mediaFileInput" accept="image/png,image/jpeg,image/webp,video/mp4,video/webm" hidden />
+      </div>
+
+      <div class="preview-box" id="previewBox">
+        <div id="previewMedia"></div>
+        <div style="margin-top: 8px; font-size: 0.78rem; color: var(--muted);" id="previewFileMeta"></div>
+      </div>
+
+      <div class="grid-2">
+        <div>
+          <label for="adTitleInput">Sponsor / Offer Title *</label>
+          <input type="text" id="adTitleInput" placeholder="e.g. 19th Hole Patio — $5 Off Wings" />
+        </div>
+        <div>
+          <label for="adLinkInput">Website or Booking Link (optional)</label>
+          <input type="url" id="adLinkInput" placeholder="https://..." />
+        </div>
+        <div style="grid-column: 1 / -1;">
+          <label for="adTaglineInput">Short Description / Offer Details (optional)</label>
+          <input type="text" id="adTaglineInput" placeholder="Show your digital scorecard at the clubhouse after your round." />
+        </div>
+      </div>
+
+      <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+        <button type="button" class="pill-btn green" id="publishAdBtn">Publish to Course Hub</button>
+        <button type="button" class="pill-btn" id="resetUploadBtn">Clear</button>
+      </div>
+
+      <div id="uploadStatus" class="status-msg"></div>
+
+      <hr style="border: none; border-top: 1px solid var(--border); margin: 4px 0;" />
+
+      <div class="card-title">
+        <span>Active Course Banners &amp; Clips</span>
+        <span class="badge blue" id="activeAdsCount">0 live</span>
+      </div>
+
+      <div class="ad-list" id="adList"></div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. SUPABASE CONFIGURATION (Paste your project URL & Anon Key here)
+    // =========================================================================
+    const SUPABASE_URL = "";      // e.g. "https://xyzcompany.supabase.co"
+    const SUPABASE_ANON_KEY = ""; // e.g. "eyJhbGciOiJIUzI1NiIsInR5cCI6..."
+    const STORAGE_BUCKET = "course-ads";
+    const MAX_FILE_BYTES = 15 * 1024 * 1024; // 15 MB cap for fast mobile loading
+
+    const isLiveSupabase = Boolean(SUPABASE_URL && SUPABASE_ANON_KEY && window.supabase);
+    const sb = isLiveSupabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+
+    // Fallback course list (also syncs automatically from /Golf/courses.json or Supabase)
+    let COURSES = [
+      { id: "granite-ridge", name: "Granite Ridge Golf Club", city: "Milton, ON" },
+      { id: "rattlesnake-point", name: "Rattlesnake Point Golf Club", city: "Milton, ON" },
+      { id: "piper-heath", name: "Piper's Heath Golf Club", city: "Milton, ON" },
+      { id: "trafalgar-golf", name: "Trafalgar Golf & Country Club", city: "Milton, ON" },
+      { id: "glencairn-golf", name: "Glencairn Golf Club", city: "Milton, ON" }
+    ];
+
+    let selectedCourse = null;
+    let authMode = "signin"; // "signin" | "register"
+    let pendingFile = null;
+    let pendingPreviewUrl = null;
+
+    // =========================================================================
+    // 2. THEME TOGGLE (Shares "hub_theme" with main app launcher)
+    // =========================================================================
+    const themeBtn = document.getElementById("themeBtn");
+    function applyTheme(theme) {
+      if (theme === "light") {
+        document.documentElement.setAttribute("data-theme", "light");
+        themeBtn.textContent = "☾ Night";
+      } else {
+        document.documentElement.removeAttribute("data-theme");
+        themeBtn.textContent = "☀ Light";
+      }
+      localStorage.setItem("hub_theme", theme);
+    }
+    themeBtn.addEventListener("click", () => {
+      const isLight = document.documentElement.getAttribute("data-theme") === "light";
+      applyTheme(isLight ? "dark" : "light");
+    });
+    applyTheme(localStorage.getItem("hub_theme") || "dark");
+
+    if (!isLiveSupabase) {
+      document.getElementById("demoNotice").classList.remove("hidden");
+    }
+
+    // =========================================================================
+    // 3. LOAD CANONICAL COURSE LIST (Supabase -> /Golf/courses.json -> Fallback)
+    // =========================================================================
+    async function loadMasterCourses() {
+      try {
+        if (isLiveSupabase) {
+          const { data, error } = await sb.from("courses").select("id, name, city").order("name");
+          if (!error && data && data.length > 0) {
+            COURSES = data;
+          }
+        } else {
+          const res = await fetch("/Golf/courses.json", { cache: "no-cache" });
+          if (res.ok) {
+            const json = await res.json();
+            if (json.courses) {
+              COURSES = Object.entries(json.courses).map(([id, c]) => ({
+                id,
+                name: c.name || id,
+                city: c.city || ""
+              }));
+            }
+          }
+        }
+      } catch (err) {
+        // Keep built-in fallback list
+      }
+      document.getElementById("courseCountBadge").textContent = `${COURSES.length} courses`;
+    }
+
+    // =========================================================================
+    // 4. LOCKED AUTOCOMPLETE COURSE SELECTOR (Prevents spelling mismatches)
+    // =========================================================================
+    const searchInput = document.getElementById("courseSearchInput");
+    const suggestionsBox = document.getElementById("courseSuggestions");
+    const selectedChip = document.getElementById("selectedCourseChip");
+    const selectedLabel = document.getElementById("selectedCourseLabel");
+    const clearCourseBtn = document.getElementById("clearCourseBtn");
+
+    function renderCourseSuggestions(query) {
+      const tokens = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+      const matches = COURSES.filter((c) => {
+        const text = `${c.name} ${c.city || ""} ${c.id}`.toLowerCase();
+        return tokens.every((t) => text.includes(t));
+      });
+
+      if (matches.length === 0) {
+        suggestionsBox.innerHTML = `
+          <div class="suggestion-item" style="cursor:default;">
+            <span class="suggestion-meta">No matching course found — select a course from the list</span>
+          </div>`;
+        suggestionsBox.style.display = "block";
+        return;
+      }
+
+      suggestionsBox.innerHTML = matches
+        .map(
+          (c) => `
+          <div class="suggestion-item" data-id="${c.id}">
+            <div>
+              <div class="suggestion-name">${c.name}</div>
+              ${c.city ? `<div class="suggestion-meta">${c.city}</div>` : ""}
+            </div>
+            <span class="suggestion-meta">${c.id}</span>
+          </div>
+        `
+        )
+        .join("");
+      suggestionsBox.style.display = "block";
+    }
+
+    searchInput.addEventListener("focus", () => {
+      if (!selectedCourse) renderCourseSuggestions(searchInput.value);
+    });
+
+    searchInput.addEventListener("input", () => {
+      selectedCourse = null;
+      renderCourseSuggestions(searchInput.value);
+    });
+
+    suggestionsBox.addEventListener("mousedown", (e) => {
+      const row = e.target.closest(".suggestion-item[data-id]");
+      if (!row) return;
+      const course = COURSES.find((c) => c.id === row.dataset.id);
+      if (course) confirmCourseSelection(course);
+    });
+
+    searchInput.addEventListener("blur", () => {
+      setTimeout(() => {
+        suggestionsBox.style.display = "none";
+        if (!selectedCourse) {
+          searchInput.value = "";
+        }
+      }, 140);
+    });
+
+    clearCourseBtn.addEventListener("click", async () => {
+      if (isLiveSupabase) await sb.auth.signOut();
+      selectedCourse = null;
+      searchInput.value = "";
+      searchInput.disabled = false;
+      selectedChip.style.display = "none";
+      document.getElementById("authCard").classList.add("hidden");
+      document.getElementById("managerCard").classList.add("hidden");
+      clearStatus("authStatus");
+      clearStatus("uploadStatus");
+      searchInput.focus();
+    });
+
+    async function confirmCourseSelection(course) {
+      selectedCourse = course;
+      searchInput.value = course.name;
+      searchInput.disabled = true;
+      suggestionsBox.style.display = "none";
+
+      selectedLabel.textContent = `${course.name} (${course.id})`;
+      selectedChip.style.display = "flex";
+      document.getElementById("authCourseSlug").textContent = course.id;
+      document.getElementById("managerCourseName").textContent = course.name;
+
+      // Check if already signed in for this specific course
+      if (isLiveSupabase) {
+        const { data: { session } } = await sb.auth.getSession();
+        if (session?.user) {
+          const allowed = await verifyCourseAdmin(session.user.id, course.id);
+          if (allowed) {
+            openManagerView();
+            return;
+          }
+          await sb.auth.signOut();
+        }
+      }
+
+      document.getElementById("authCard").classList.remove("hidden");
+      document.getElementById("managerCard").classList.add("hidden");
+    }
+
+    // =========================================================================
+    // 5. COURSE-LOCKED AUTHENTICATION
+    // =========================================================================
+    const tabSignIn = document.getElementById("tabSignIn");
+    const tabRegister = document.getElementById("tabRegister");
+    const inviteCodeWrap = document.getElementById("inviteCodeWrap");
+    const authSubmitBtn = document.getElementById("authSubmitBtn");
+
+    tabSignIn.addEventListener("click", () => {
+      authMode = "signin";
+      tabSignIn.classList.add("primary");
+      tabRegister.classList.remove("primary");
+      inviteCodeWrap.classList.add("hidden");
+      authSubmitBtn.textContent = "Sign In to Course Hub";
+      clearStatus("authStatus");
+    });
+
+    tabRegister.addEventListener("click", () => {
+      authMode = "register";
+      tabRegister.classList.add("primary");
+      tabSignIn.classList.remove("primary");
+      inviteCodeWrap.classList.remove("hidden");
+      authSubmitBtn.textContent = "Create Course Login";
+      clearStatus("authStatus");
+    });
+
+    async function verifyCourseAdmin(userId, courseId) {
+      const { data, error } = await sb
+        .from("course_admins")
+        .select("course_id")
+        .eq("user_id", userId)
+        .eq("course_id", courseId)
+        .maybeSingle();
+      return !error && Boolean(data);
+    }
+
+    document.getElementById("authForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!selectedCourse) return;
+
+      const email = document.getElementById("authEmail").value.trim();
+      const password = document.getElementById("authPassword").value;
+      const inviteCode = document.getElementById("inviteCodeInput").value.trim();
+
+      clearStatus("authStatus");
+      authSubmitBtn.disabled = true;
+
+      // Local Preview Mode fallback when Supabase keys aren't configured yet
+      if (!isLiveSupabase) {
+        const key = `demo_cred_${selectedCourse.id}`;
+        const saved = JSON.parse(localStorage.getItem(key) || "null");
+
+        if (authMode === "register") {
+          if (saved) {
+            showStatus("authStatus", "Credentials already exist for this course in demo mode. Switch to Sign In.", "error");
+            authSubmitBtn.disabled = false;
+            return;
+          }
+          localStorage.setItem(key, JSON.stringify({ email, password }));
+          authSubmitBtn.disabled = false;
+          openManagerView();
+          return;
+        } else {
+          if (saved && (saved.email !== email || saved.password !== password)) {
+            showStatus("authStatus", "Invalid email or password for this course.", "error");
+            authSubmitBtn.disabled = false;
+            return;
+          }
+          if (!saved) {
+            localStorage.setItem(key, JSON.stringify({ email, password }));
+          }
+          authSubmitBtn.disabled = false;
+          openManagerView();
+          return;
+        }
+      }
+
+      try {
+        if (authMode === "register") {
+          // Verify optional course claim code if configured in courses table
+          const { data: courseRow } = await sb
+            .from("courses")
+            .select("claim_code")
+            .eq("id", selectedCourse.id)
+            .single();
+
+          if (courseRow?.claim_code && courseRow.claim_code !== inviteCode) {
+            throw new Error("Invalid invite code for this golf course.");
+          }
+
+          const { data: signUpData, error: signUpErr } = await sb.auth.signUp({ email, password });
+          if (signUpErr) throw signUpErr;
+
+          const userId = signUpData.user?.id;
+          if (!userId) throw new Error("Check your email to confirm your account, then sign in.");
+
+          const { error: linkErr } = await sb.from("course_admins").insert({
+            user_id: userId,
+            course_id: selectedCourse.id
+          });
+          if (linkErr) throw new Error("This course may already have an assigned admin login.");
+
+          openManagerView();
+        } else {
+          const { data: signInData, error: signInErr } = await sb.auth.signInWithPassword({ email, password });
+          if (signInErr) throw signInErr;
+
+          const allowed = await verifyCourseAdmin(signInData.user.id, selectedCourse.id);
+          if (!allowed) {
+            await sb.auth.signOut();
+            throw new Error(`This login is not authorized for ${selectedCourse.name}.`);
+          }
+
+          openManagerView();
+        }
+      } catch (err) {
+        showStatus("authStatus", err.message || "Authentication failed.", "error");
+      } finally {
+        authSubmitBtn.disabled = false;
+      }
+    });
+
+    document.getElementById("signOutBtn").addEventListener("click", async () => {
+      if (isLiveSupabase) await sb.auth.signOut();
+      document.getElementById("managerCard").classList.add("hidden");
+      document.getElementById("authCard").classList.remove("hidden");
+      resetUploadForm();
+    });
+
+    function openManagerView() {
+      document.getElementById("authCard").classList.add("hidden");
+      document.getElementById("managerCard").classList.remove("hidden");
+      loadCourseAds();
+    }
+
+    // =========================================================================
+    // 6. DRAG-AND-DROP BANNER & SHORT VIDEO UPLOADER
+    // =========================================================================
+    const dropzone = document.getElementById("dropzone");
+    const mediaFileInput = document.getElementById("mediaFileInput");
+    const previewBox = document.getElementById("previewBox");
+    const previewMedia = document.getElementById("previewMedia");
+    const previewFileMeta = document.getElementById("previewFileMeta");
+
+    dropzone.addEventListener("click", () => mediaFileInput.click());
+
+    ["dragenter", "dragover"].forEach((evt) => {
+      dropzone.addEventListener(evt, (e) => {
+        e.preventDefault();
+        dropzone.classList.add("dragover");
+      });
+    });
+
+    ["dragleave", "drop"].forEach((evt) => {
+      dropzone.addEventListener(evt, (e) => {
+        e.preventDefault();
+        dropzone.classList.remove("dragover");
+      });
+    });
+
+    dropzone.addEventListener("drop", (e) => {
+      const file = e.dataTransfer?.files?.[0];
+      if (file) stageMediaFile(file);
+    });
+
+    mediaFileInput.addEventListener("change", (e) => {
+      const file = e.target.files?.[0];
+      if (file) stageMediaFile(file);
+    });
+
+    function stageMediaFile(file) {
+      clearStatus("uploadStatus");
+      const isImage = file.type.startsWith("image/");
+      const isVideo = file.type === "video/mp4" || file.type === "video/webm";
+
+      if (!isImage && !isVideo) {
+        showStatus("uploadStatus", "Please drop a PNG, JPG, WebP image or MP4/WebM video.", "error");
+        return;
+      }
+      if (file.size > MAX_FILE_BYTES) {
+        showStatus("uploadStatus", "File exceeds 15 MB limit. Compress the banner or keep video clips under 15 seconds.", "error");
+        return;
+      }
+
+      if (pendingPreviewUrl) URL.revokeObjectURL(pendingPreviewUrl);
+      pendingFile = file;
+      pendingPreviewUrl = URL.createObjectURL(file);
+
+      if (isVideo) {
+        previewMedia.innerHTML = `<video src="${pendingPreviewUrl}" controls muted loop playsinline></video>`;
+      } else {
+        previewMedia.innerHTML = `<img src="${pendingPreviewUrl}" alt="Banner preview" />`;
+      }
+
+      const mb = (file.size / (1024 * 1024)).toFixed(2);
+      previewFileMeta.textContent = `${file.name} (${mb} MB)`;
+      previewBox.style.display = "block";
+    }
+
+    function resetUploadForm() {
+      if (pendingPreviewUrl) URL.revokeObjectURL(pendingPreviewUrl);
+      pendingFile = null;
+      pendingPreviewUrl = null;
+      mediaFileInput.value = "";
+      previewMedia.innerHTML = "";
+      previewBox.style.display = "none";
+      document.getElementById("adTitleInput").value = "";
+      document.getElementById("adTaglineInput").value = "";
+      document.getElementById("adLinkInput").value = "";
+      clearStatus("uploadStatus");
+    }
+
+    document.getElementById("resetUploadBtn").addEventListener("click", resetUploadForm);
+
+    document.getElementById("publishAdBtn").addEventListener("click", async () => {
+      if (!selectedCourse) return;
+      const title = document.getElementById("adTitleInput").value.trim();
+      const tagline = document.getElementById("adTaglineInput").value.trim();
+      const link_url = document.getElementById("adLinkInput").value.trim();
+
+      if (!pendingFile) {
+        showStatus("uploadStatus", "Drag and drop a banner image or short video first.", "error");
+        return;
+      }
+      if (!title) {
+        showStatus("uploadStatus", "Enter a sponsor or offer title.", "error");
+        return;
+      }
+
+      const publishBtn = document.getElementById("publishAdBtn");
+      publishBtn.disabled = true;
+      publishBtn.textContent = "Uploading...";
+      clearStatus("uploadStatus");
+
+      const media_type = pendingFile.type.startsWith("video/") ? "video" : "image";
+
+      try {
+        if (!isLiveSupabase) {
+          // Local browser preview mode using DataURL
+          const dataUrl = await fileToDataUrl(pendingFile);
+          const demoKey = `demo_ads_${selectedCourse.id}`;
+          const existing = JSON.parse(localStorage.getItem(demoKey) || "[]");
+          existing.unshift({
+            id: crypto.randomUUID(),
+            course_id: selectedCourse.id,
+            title,
+            tagline,
+            link_url,
+            media_url: dataUrl,
+            media_type,
+            active: true
+          });
+          localStorage.setItem(demoKey, JSON.stringify(existing));
+          resetUploadForm();
+          showStatus("uploadStatus", "Banner saved in local preview mode.", "ok");
+          loadCourseAds();
+          return;
+        }
+
+        const ext = pendingFile.name.split(".").pop().toLowerCase();
+        const filePath = `${selectedCourse.id}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+
+        const { error: upErr } = await sb.storage
+          .from(STORAGE_BUCKET)
+          .upload(filePath, pendingFile, { contentType: pendingFile.type, upsert: false });
+        if (upErr) throw upErr;
+
+        const { data: pubData } = sb.storage.from(STORAGE_BUCKET).getPublicUrl(filePath);
+
+        const { error: dbErr } = await sb.from("course_ads").insert({
+          course_id: selectedCourse.id,
+          title,
+          tagline,
+          link_url,
+          media_url: pubData.publicUrl,
+          storage_path: filePath,
+          media_type,
+          active: true
+        });
+        if (dbErr) throw dbErr;
+
+        resetUploadForm();
+        showStatus("uploadStatus", "Banner published! Golfers selecting this course will see it immediately.", "ok");
+        loadCourseAds();
+      } catch (err) {
+        showStatus("uploadStatus", err.message || "Failed to publish banner.", "error");
+      } finally {
+        publishBtn.disabled = false;
+        publishBtn.textContent = "Publish to Course Hub";
+      }
+    });
+
+    // =========================================================================
+    // 7. LIST, PAUSE/RESUME, AND DELETE COURSE BANNERS
+    // =========================================================================
+    async function loadCourseAds() {
+      if (!selectedCourse) return;
+      const adList = document.getElementById("adList");
+      const countBadge = document.getElementById("activeAdsCount");
+
+      let ads = [];
+      if (!isLiveSupabase) {
+        ads = JSON.parse(localStorage.getItem(`demo_ads_${selectedCourse.id}`) || "[]");
+      } else {
+        const { data, error } = await sb
+          .from("course_ads")
+          .select("*")
+          .eq("course_id", selectedCourse.id)
+          .order("created_at", { ascending: false });
+        if (!error && data) ads = data;
+      }
+
+      const activeCount = ads.filter((a) => a.active).length;
+      countBadge.textContent = `${activeCount} live`;
+
+      if (ads.length === 0) {
+        adList.innerHTML = `<p style="font-size:0.85rem;color:var(--muted);">No banners uploaded yet. When empty, the scorecard sponsor slot stays hidden.</p>`;
+        return;
+      }
+
+      adList.innerHTML = ads
+        .map(
+          (ad) => `
+          <div class="ad-item">
+            ${
+              ad.media_type === "video"
+                ? `<video class="ad-thumb" src="${ad.media_url}" muted loop playsinline></video>`
+                : `<img class="ad-thumb" src="${ad.media_url}" alt="${escapeHtml(ad.title)}" />`
+            }
+            <div class="ad-info">
+              <h4>${escapeHtml(ad.title)} ${ad.active ? "" : '<span class="badge amber">Paused</span>'}</h4>
+              ${ad.tagline ? `<p>${escapeHtml(ad.tagline)}</p>` : ""}
+              ${ad.link_url ? `<small>${escapeHtml(ad.link_url)}</small>` : ""}
+            </div>
+            <div class="ad-actions">
+              <button class="pill-btn" type="button" onclick="toggleAdActive('${ad.id}', ${!ad.active})">
+                ${ad.active ? "Pause" : "Activate"}
+              </button>
+              <button class="pill-btn danger" type="button" onclick="deleteAd('${ad.id}', '${ad.storage_path || ""}')">
+                Delete
+              </button>
+            </div>
+          </div>
+        `
+        )
+        .join("");
+    }
+
+    window.toggleAdActive = async function (adId, nextState) {
+      if (!isLiveSupabase) {
+        const key = `demo_ads_${selectedCourse.id}`;
+        const ads = JSON.parse(localStorage.getItem(key) || "[]").map((a) =>
+          a.id === adId ? { ...a, active: nextState } : a
+        );
+        localStorage.setItem(key, JSON.stringify(ads));
+        loadCourseAds();
+        return;
+      }
+      await sb.from("course_ads").update({ active: nextState }).eq("id", adId);
+      loadCourseAds();
+    };
+
+    window.deleteAd = async function (adId, storagePath) {
+      if (!confirm("Remove this banner from your course hub?")) return;
+      if (!isLiveSupabase) {
+        const key = `demo_ads_${selectedCourse.id}`;
+        const ads = JSON.parse(localStorage.getItem(key) || "[]").filter((a) => a.id !== adId);
+        localStorage.setItem(key, JSON.stringify(ads));
+        loadCourseAds();
+        return;
+      }
+      if (storagePath) {
+        await sb.storage.from(STORAGE_BUCKET).remove([storagePath]);
+      }
+      await sb.from("course_ads").delete().eq("id", adId);
+      loadCourseAds();
+    };
+
+    function showStatus(id, msg, type) {
+      const el = document.getElementById(id);
+      el.textContent = msg;
+      el.className = `status-msg ${type}`;
+    }
+
+    function clearStatus(id) {
+      const el = document.getElementById(id);
+      el.textContent = "";
+      el.className = "status-msg";
+    }
+
+    function fileToDataUrl(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function escapeHtml(str = "") {
+      return str.replace(/[&<>"']/g, (m) => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+      }[m]));
+    }
+
+    loadMasterCourses();
+  </script>
+</body>
+</html>
