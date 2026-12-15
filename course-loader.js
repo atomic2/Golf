@@ -7,9 +7,11 @@ const GolfLoader = (() => {
   const hasSb = Boolean(SUPABASE_URL && SUPABASE_ANON_KEY && window.supabase);
   const sb = hasSb ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
 
-  const CACHE_COURSES_KEY = "golf_loader_courses_v1";
+  const CACHE_COURSES_KEY = "golf_loader_courses_v2";
   const CACHE_ADS_PREFIX = "golf_loader_ads_v1_";
   const LOCAL_COURSES_KEY = "golf_custom_courses";
+
+  const DEFAULT_TEE_LABELS = ["T1", "T2", "T3", "T4"];
 
   let coursesCache = [];
   let loadedOnce = false;
@@ -22,31 +24,99 @@ const GolfLoader = (() => {
       .replace(/^-+|-+$/g, "");
   }
 
-  function defaultHoles(count = 18, parSum = 72) {
+  function normalizeHoleTees(rawHole = {}, fallbackYards = 350, teeNames = DEFAULT_TEE_LABELS) {
+    const tees = {};
+
+    if (Array.isArray(rawHole.tees)) {
+      rawHole.tees.forEach((t, idx) => {
+        if (!t || typeof t !== "object") return;
+        const key = t.label || teeNames[idx] || `T${idx + 1}`;
+        const num = Number(t.yards);
+        if (!Number.isNaN(num) && num > 0) tees[key] = num;
+      });
+    } else if (rawHole.tees && typeof rawHole.tees === "object") {
+      Object.entries(rawHole.tees).forEach(([k, v]) => {
+        const num = Number(v);
+        if (!Number.isNaN(num) && num > 0) tees[k] = num;
+      });
+    }
+
+    if (Array.isArray(rawHole.teeYardages)) {
+      rawHole.teeYardages.forEach((val, idx) => {
+        const key = teeNames[idx] || `T${idx + 1}`;
+        const num = Number(val);
+        if (!Number.isNaN(num) && num > 0 && !(key in tees)) {
+          tees[key] = num;
+        }
+      });
+    }
+
+    if (Object.keys(tees).length === 0) {
+      const base = Number(rawHole.yards) || fallbackYards;
+      tees["T1"] = base;
+    }
+
+    const firstKey = Object.keys(tees)[0];
+    const primaryYards = Number(rawHole.yards) || tees[firstKey] || fallbackYards;
+
+    return {
+      ...rawHole,
+      hole: Number(rawHole.hole) || 1,
+      par: Number(rawHole.par) || 4,
+      yards: primaryYards,
+      hcp: rawHole.hcp ?? null,
+      green: rawHole.green || null,
+      tees
+    };
+  }
+
+  function defaultHoles(count = 18, parSum = 72, teeNames = DEFAULT_TEE_LABELS) {
     const par = Math.round(parSum / count) || 4;
-    return Array.from({ length: count }, (_, i) => ({
-      hole: i + 1,
-      par,
-      yards: par * 95,
-      hcp: i + 1
-    }));
+    return Array.from({ length: count }, (_, i) => {
+      const base = par * 95;
+      return normalizeHoleTees({ hole: i + 1, par, yards: base, hcp: i + 1 }, base, teeNames);
+    });
   }
 
   function normalizeCourse(raw, fallbackId = "") {
+    if (!raw || typeof raw !== "object") return null;
     const id = slugify(raw.id || raw.slug || fallbackId || raw.name);
     if (!id) return null;
-    const holes = Array.isArray(raw.holes) && raw.holes.length
+
+    const teeNames = Array.isArray(raw.teeNames) && raw.teeNames.length
+      ? raw.teeNames
+      : DEFAULT_TEE_LABELS;
+
+    const rawHoles = Array.isArray(raw.holes) && raw.holes.length
       ? raw.holes
-      : defaultHoles(raw.holes_count || 18, raw.par || 72);
+      : defaultHoles(raw.holes_count || 18, raw.par || 72, teeNames);
+
+    const holes = rawHoles.map((h, idx) =>
+      normalizeHoleTees({ ...h, hole: h.hole || idx + 1 }, (h.par || 4) * 95, teeNames)
+    );
+
+    const availableTees = Array.from(
+      new Set(holes.flatMap((h) => Object.keys(h.tees || {})))
+    );
 
     return {
       id,
       name: raw.name || id,
+      city: raw.city || "",
       tee: raw.tee || (raw.city ? `${raw.city} • Standard Tees` : "Standard Tees"),
+      teeNames: availableTees.length ? availableTees : teeNames,
       center: raw.center || null,
       sponsor: raw.sponsor || null,
       holes
     };
+  }
+
+  function getHoleYardageForTee(holeObj, teeName) {
+    if (!holeObj) return "--";
+    if (teeName && holeObj.tees && typeof holeObj.tees[teeName] === "number") {
+      return holeObj.tees[teeName];
+    }
+    return holeObj.yards ?? "--";
   }
 
   async function loadAllCourses(forceRefresh = false) {
@@ -117,7 +187,7 @@ const GolfLoader = (() => {
     const tokens = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
     if (tokens.length === 0) return coursesCache;
     return coursesCache.filter((c) => {
-      const hay = `${c.name} ${c.tee || ""} ${c.id}`.toLowerCase();
+      const hay = `${c.name} ${c.city || ""} ${c.tee || ""} ${c.id}`.toLowerCase();
       return tokens.every((t) => hay.includes(t));
     });
   }
@@ -187,6 +257,7 @@ const GolfLoader = (() => {
       await sb.from("courses").upsert({
         id: norm.id,
         name: norm.name,
+        city: norm.city || null,
         holes: norm.holes,
         center: norm.center
       });
@@ -197,6 +268,8 @@ const GolfLoader = (() => {
 
   return {
     slugify,
+    normalizeCourse,
+    getHoleYardageForTee,
     loadAllCourses,
     searchCourses,
     loadCourseAds,
