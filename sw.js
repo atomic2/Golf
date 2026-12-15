@@ -1,10 +1,10 @@
-const CACHE_NAME = "golf-scorecard-v3";
+const CACHE_NAME = "golf-scorecard-v4";
 const ASSETS = [
   "./",
   "./index.html",
-  "./manifest.json",
-  "./icon-192.png",
-  "./icon-512.png"
+  "./course-loader.js",
+  "./hub.html",
+  "./mapper.html"
 ];
 
 self.addEventListener("install", (e) => {
@@ -30,25 +30,18 @@ self.addEventListener("activate", (e) => {
 });
 
 self.addEventListener("fetch", (e) => {
-  const url = new URL(e.request.url);
+  if (e.request.method !== "GET") return;
 
-  // Always fetch mapper.html and courses.json straight from network
-  if (url.pathname.includes("mapper.html") || url.pathname.includes("courses.json")) {
-    e.respondWith(
-      fetch(e.request, { cache: "no-store" })
-        .then((res) => {
-          if (url.pathname.includes("courses.json") && res && res.ok) {
-            const copy = res.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(e.request, copy));
-          }
-          return res;
-        })
-        .catch(() => caches.match(e.request))
-    );
-    return;
-  }
-
+  // Network-first for all app files so GitHub commits appear immediately, with offline cache fallback
   e.respondWith(
-    caches.match(e.request).then((cached) => cached || fetch(e.request))
+    fetch(e.request, { cache: "no-store" })
+      .then((res) => {
+        if (res && res.ok && new URL(e.request.url).origin === location.origin) {
+          const copy = res.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(e.request, copy));
+        }
+        return res;
+      })
+      .catch(() => caches.match(e.request))
   );
 });
