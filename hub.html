@@ -556,31 +556,17 @@
     // =========================================================================
     // 3. LOAD CANONICAL COURSE LIST (Supabase -> /Golf/courses.json -> Fallback)
     // =========================================================================
-    async function loadMasterCourses() {
-      try {
-        if (isLiveSupabase) {
-          const { data, error } = await sb.from("courses").select("id, name, city").order("name");
-          if (!error && data && data.length > 0) {
-            COURSES = data;
-          }
-        } else {
-          const res = await fetch("/Golf/courses.json", { cache: "no-cache" });
-          if (res.ok) {
-            const json = await res.json();
-            if (json.courses) {
-              COURSES = Object.entries(json.courses).map(([id, c]) => ({
-                id,
-                name: c.name || id,
-                city: c.city || ""
-              }));
-            }
-          }
-        }
-      } catch (err) {
-        // Keep built-in fallback list
-      }
-      document.getElementById("courseCountBadge").textContent = `${COURSES.length} courses`;
+async function loadMasterCourses() {
+  if (window.GolfLoader) {
+    const loaded = await GolfLoader.loadAllCourses(true);
+    if (loaded.length > 0) {
+      const byId = new Map(COURSES.map((c) => [c.id, c]));
+      loaded.forEach((c) => byId.set(c.id, { id: c.id, name: c.name, city: c.city || "" }));
+      COURSES = Array.from(byId.values());
     }
+  }
+  document.getElementById("courseCountBadge").textContent = `${COURSES.length} courses`;
+}
 
     // =========================================================================
     // 4. LOCKED AUTOCOMPLETE COURSE SELECTOR (Prevents spelling mismatches)
