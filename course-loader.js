@@ -2,8 +2,8 @@
 // Shared read/search/write layer for index.html, mapper.html, and hub.html
 
 const GolfLoader = (() => {
-  const SUPABASE_URL = "";      // Paste once if using Supabase
-  const SUPABASE_ANON_KEY = ""; // Paste once if using Supabase
+const SUPABASE_URL = "https://racjyfbepsmbeyosraed.supabase.co";
+  const SUPABASE_ANON_KEY = "sb_publishable_6EtgFrRd45JyKECUt7vV0w_NT070R6q";
   const hasSb = Boolean(SUPABASE_URL && SUPABASE_ANON_KEY && window.supabase);
   const sb = hasSb ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
 
