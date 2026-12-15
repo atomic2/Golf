@@ -593,15 +593,15 @@
       tee: "White • 3,152 yds",
       center: { lat: 43.6712, lng: -79.7428 },
       holes: [
-        { hole: 1, par: 4, yards: 365, hcp: 5 },
-        { hole: 2, par: 3, yards: 162, hcp: 9 },
-        { hole: 3, par: 5, yards: 510, hcp: 1 },
-        { hole: 4, par: 4, yards: 390, hcp: 3 },
-        { hole: 5, par: 4, yards: 340, hcp: 7 },
-        { hole: 6, par: 3, yards: 185, hcp: 6 },
-        { hole: 7, par: 5, yards: 495, hcp: 2 },
-        { hole: 8, par: 4, yards: 375, hcp: 4 },
-        { hole: 9, par: 4, yards: 330, hcp: 8 }
+        { hole: 1, par: 4, yards: 365, hcp: 5, tees: { T1: 365 } },
+        { hole: 2, par: 3, yards: 162, hcp: 9, tees: { T1: 162 } },
+        { hole: 3, par: 5, yards: 510, hcp: 1, tees: { T1: 510 } },
+        { hole: 4, par: 4, yards: 390, hcp: 3, tees: { T1: 390 } },
+        { hole: 5, par: 4, yards: 340, hcp: 7, tees: { T1: 340 } },
+        { hole: 6, par: 3, yards: 185, hcp: 6, tees: { T1: 185 } },
+        { hole: 7, par: 5, yards: 495, hcp: 2, tees: { T1: 495 } },
+        { hole: 8, par: 4, yards: 375, hcp: 4, tees: { T1: 375 } },
+        { hole: 9, par: 4, yards: 330, hcp: 8, tees: { T1: 330 } }
       ]
     };
 
@@ -717,7 +717,6 @@
     searchInput.addEventListener("blur", () => {
       setTimeout(() => {
         suggestionsBox.style.display = "none";
-        // Always revert input text to the confirmed mapped course name (prevents typos)
         if (currentCourse) searchInput.value = currentCourse.name;
       }, 140);
     });
@@ -763,6 +762,11 @@
       courseSub.textContent = `${currentCourse.tee || "Mapped Layout"} • ${currentCourse.holes.length} Holes`;
 
       renderHubSponsors(ads);
+
+      if (currentCourse.holes.some((h) => h.green && typeof h.green.lat === "number")) {
+        startGpsWatch();
+      }
+
       renderAll();
     }
 
@@ -802,7 +806,7 @@
     }
 
     // =========================================================================
-    // GPS & YARDAGES (Uses Green & Tee Coordinates Saved in Mapper)
+    // GPS & YARDAGES (Center-of-Green Distance From Current Position)
     // =========================================================================
     function yardsBetween(lat1, lon1, lat2, lon2) {
       const R = 6371000;
@@ -845,13 +849,13 @@
         const acc = latestPos.accuracy ? `±${Math.round(latestPos.accuracy * 1.09361)} yds` : "GPS active";
         return {
           yardsText: `${toGreen} yds`,
-          noteText: `Live to Hole ${holeObj.hole} green (${acc})`
+          noteText: `Live to Hole ${holeObj.hole} green center (${acc})`
         };
       }
       return {
         yardsText: `${holeObj.yards || "--"} yds`,
         noteText: holeObj.green && typeof holeObj.green.lat === "number"
-          ? `Green pinned — tap Live GPS`
+          ? `Center green pinned — tap Live GPS`
           : `Mapped yardage (Hole ${holeObj.hole})`
       };
     }
@@ -1042,8 +1046,23 @@
       document.getElementById("statCoursePar").textContent = coursePar;
       document.getElementById("statPutts").textContent = totalPutts;
 
+      const teeLabels = Array.from(
+        new Set(holes.flatMap((h) => Object.keys(h.tees || {})))
+      );
+      const effectiveTees = teeLabels.length ? teeLabels : ["Yards"];
+
       const headerRow = `<tr><th>Hole</th>${holes.map((h) => `<th>${h.hole}</th>`).join("")}<th>TOT</th></tr>`;
-      const yardRow = `<tr><td>Yards</td>${holes.map((h) => `<td>${h.yards || "-"}</td>`).join("")}<td>${holes.reduce((a, b) => a + (b.yards || 0), 0)}</td></tr>`;
+      const teeRows = effectiveTees.map((label) => {
+        const tot = holes.reduce(
+          (sum, h) => sum + (Number(h.tees?.[label] ?? (label === "Yards" ? h.yards : 0)) || 0),
+          0
+        );
+        const cells = holes.map((h) => {
+          const val = h.tees?.[label] ?? (label === "Yards" ? h.yards : "-");
+          return `<td>${val || "-"}</td>`;
+        }).join("");
+        return `<tr><td>${escapeHtml(label)}</td>${cells}<td>${tot || "-"}</td></tr>`;
+      }).join("");
       const parRow = `<tr><td>Par</td>${holes.map((h) => `<td>${h.par}</td>`).join("")}<td>${coursePar}</td></tr>`;
       const scoreRow = `<tr><td>Score</td>${holes.map((h, idx) => {
         const s = scores[currentCourse.id]?.[h.hole];
@@ -1060,7 +1079,7 @@
         return `<td class="${cls}" data-idx="${idx}">${val}</td>`;
       }).join("")}<td><strong>${totalStrokes || "-"}</strong></td></tr>`;
 
-      scoreTable.innerHTML = `<thead>${headerRow}</thead><tbody>${yardRow}${parRow}${scoreRow}</tbody>`;
+      scoreTable.innerHTML = `<thead>${headerRow}</thead><tbody>${teeRows}${parRow}${scoreRow}</tbody>`;
 
       scoreTable.querySelectorAll(".hole-cell").forEach((cell) => {
         cell.addEventListener("click", () => {
