@@ -3,7 +3,7 @@
 
 const GolfLoader = (() => {
 const SUPABASE_URL = "https://racjyfbepsmbeyosraed.supabase.co";
-  const SUPABASE_ANON_KEY = "sb_publishable_6EtgFrRd45JyKECUt7vV0w_NT070R6q";
+  const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJhY2p5ZmJlcHNtYmV5b3NyYWVkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNDAwODMsImV4cCI6MjExMjkxNjA4M30.aMYKmF6JI3ua3t-T2ast_FDTdDm6Q57Dg7OsW9hq0XE";
   const hasSb = Boolean(SUPABASE_URL && SUPABASE_ANON_KEY && window.supabase);
   const sb = hasSb ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
 
