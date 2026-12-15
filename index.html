@@ -724,19 +724,26 @@
     // =========================================================================
     // LOAD MAPPED COURSE + FETCH CLUBHOUSE HUB BANNERS
     // =========================================================================
-    async function initApp() {
-      scores = JSON.parse(localStorage.getItem("golf_scores") || "{}");
+async function initApp() {
+  scores = JSON.parse(localStorage.getItem("golf_scores") || "{}");
 
-      if (window.GolfLoader) {
-        allMappedCourses = await GolfLoader.loadAllCourses();
-      }
-      if (allMappedCourses.length === 0) {
-        allMappedCourses = [FALLBACK_COURSE];
-      }
+  if (window.GolfLoader) {
+    allMappedCourses = await GolfLoader.loadAllCourses(true);
+  }
 
-      const lastId = localStorage.getItem("golf_last_course") || allMappedCourses[0].id;
-      await loadCourseById(lastId);
-    }
+  const mappedOnly = allMappedCourses.filter((c) => c.id !== "starter-practice-9");
+  const pool = mappedOnly.length ? mappedOnly : allMappedCourses;
+
+  if (pool.length === 0) {
+    allMappedCourses = [FALLBACK_COURSE];
+    await loadCourseById(FALLBACK_COURSE.id);
+    return;
+  }
+
+  const savedId = localStorage.getItem("golf_last_course");
+  const chosen = pool.find((c) => c.id === savedId) || pool[0];
+  await loadCourseById(chosen.id);
+}
 
     async function loadCourseById(courseId) {
       let course = allMappedCourses.find((c) => c.id === courseId) || allMappedCourses[0];
