@@ -266,7 +266,7 @@ const GolfLoader = (() => {
     return norm;
   }
 
-  return {
+return {
     slugify,
     normalizeCourse,
     getHoleYardageForTee,
@@ -277,20 +277,8 @@ const GolfLoader = (() => {
     saveMappedCourse
   };
 })();
-return {
-      slugify,
-      normalizeCourse,
-      getHoleYardageForTee,
-      loadAllCourses,
-      searchCourses,
-      loadCourseAds,
-      getCourseBundle,
-      saveMappedCourse
-    };
-  })();
 
 window.GolfLoader = GolfLoader;
-
 
 
 
