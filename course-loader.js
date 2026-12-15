@@ -277,3 +277,23 @@ const GolfLoader = (() => {
     saveMappedCourse
   };
 })();
+return {
+      slugify,
+      normalizeCourse,
+      getHoleYardageForTee,
+      loadAllCourses,
+      searchCourses,
+      loadCourseAds,
+      getCourseBundle,
+      saveMappedCourse
+    };
+  })();
+
+window.GolfLoader = GolfLoader;
+
+
+
+
+
+
+
