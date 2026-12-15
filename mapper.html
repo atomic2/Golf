@@ -688,23 +688,27 @@
       return [...filteredExisting, current];
     }
 
-    async function syncToLoader(showAlert = false) {
+ async function syncToLoader(showAlert = false) {
+      if (!showAlert) return;
+
       const rawName = document.getElementById("courseName").value.trim();
       if (!rawName) {
-        if (showAlert) alert("Enter a course name first so it can be matched in the Scorecard.");
+        alert("Enter a course name first so it can be matched in the Scorecard.");
         return;
       }
-      if (!window.GolfLoader) return;
+      if (!window.GolfLoader) {
+        alert("GolfLoader is not available.");
+        return;
+      }
 
       try {
         const courseObj = buildCourseObject();
         const saved = await GolfLoader.saveMappedCourse(courseObj);
-        if (showAlert) {
-          setStatus(`Saved "${saved.name}" (${saved.id}) to Scorecard loader.`);
-          alert(`Saved "${saved.name}" — search for it in the Scorecard now!`);
-        }
-      } catch (_) {
-        // Ignore silent auto-sync errors until user clicks Save
+        setStatus(`Saved "${saved.name}" (${saved.id}) to Scorecard loader.`);
+        alert(`Saved "${saved.name}" — search for it in the Scorecard now!`);
+      } catch (err) {
+        setStatus(`Save failed: ${err?.message || err}`);
+        alert(`Could not save course: ${err?.message || err}`);
       }
     }
 
@@ -715,7 +719,6 @@
           ? `courses.json Output (${combined.length} courses)`
           : "courses.json Output";
       document.getElementById("jsonOutput").value = JSON.stringify(combined, null, 2);
-      syncToLoader(false);
     }
 
     document.getElementById("saveToScorecardBtn").addEventListener("click", () => {
