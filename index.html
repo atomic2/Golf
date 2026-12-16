@@ -1480,21 +1480,25 @@
         });
       });
 
-      // Summary strip & Play Mode top badge
+      // Summary strip & Play Mode top badge (shows every player's overall score)
       const playerStats = players.map((p) => ({ name: p, ...getPlayerTotals(p) }));
-      const activePlayers = playerStats.filter((p) => p.playedPar > 0);
-      if (activePlayers.length > 0) {
-        activePlayers.sort((a, b) => a.diff - b.diff || a.totalStrokes - b.totalStrokes);
-        const top = activePlayers[0];
-        document.getElementById("statLeader").textContent = `${top.name} (${top.toParStr})`;
-      } else {
-        document.getElementById("statLeader").textContent = "E";
+      const stripEl = document.querySelector(".summary-strip");
+      if (stripEl) {
+        stripEl.style.gridTemplateColumns = `repeat(${players.length + 1}, 1fr)`;
+        stripEl.innerHTML =
+          playerStats.map((p) => `
+            <div class="stat-box">
+              <div class="stat-label">${escapeHtml(p.name)}</div>
+              <div class="stat-val">${p.totalStrokes} (${p.toParStr})</div>
+            </div>
+          `).join("") +
+          `<div class="stat-box">
+            <div class="stat-label">Course Par</div>
+            <div class="stat-val">${coursePar}</div>
+          </div>`;
       }
-      document.getElementById("statPlayerCount").textContent = players.length;
-      document.getElementById("statCoursePar").textContent = coursePar;
       document.getElementById("playToParBadge").textContent =
-        playerStats.map((p) => `${p.name}: ${p.toParStr}`).join(" • ");
-
+        playerStats.map((p) => `${p.name}: ${p.totalStrokes} (${p.toParStr})`).join(" • ");
       // Scorecard Table (one score row per player)
       const teeLabels = Array.from(
         new Set(holes.flatMap((h) => Object.keys(h.tees || {})))
