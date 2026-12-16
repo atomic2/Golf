@@ -982,11 +982,11 @@
     }
 
     function stepStrokes(delta) {
-      const h = currentCourse.holes[activeHoleIdx];
-      const cur = getHoleEntry(h);
-      const base = cur.strokes === null ? h.par : cur.strokes;
-      setHoleEntry(h, Math.max(1, base + delta));
-    }
+  const h = currentCourse.holes[activeHoleIdx];
+  const cur = getHoleEntry(h);
+  const base = cur.strokes ?? 0;
+  setHoleEntry(h, Math.max(1, base + delta));
+}
 
     function stepHole(delta) {
       activeHoleIdx = (activeHoleIdx + delta + currentCourse.holes.length) % currentCourse.holes.length;
