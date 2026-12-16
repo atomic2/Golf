@@ -997,7 +997,7 @@
       const holes = currentCourse.holes;
       const holeObj = holes[activeHoleIdx];
       const entry = getHoleEntry(holeObj);
-      const currentStrokes = entry.strokes ?? holeObj.par;
+      const currentStrokes = entry.strokes ?? 0;
 
       document.getElementById("activeHoleTitle").textContent = `Hole ${holeObj.hole} of ${holes.length}`;
       document.getElementById("activeHoleInfo").textContent =
