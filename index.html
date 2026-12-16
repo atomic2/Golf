@@ -180,6 +180,83 @@
     .suggestion-name { font-weight: 600; font-size: 0.9rem; }
     .suggestion-meta { font-size: 0.76rem; color: var(--muted); }
 
+    /* Multiplayer Roster & Live Group Sync Bar */
+    .mp-bar {
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .mp-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .mp-players-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 8px;
+    }
+
+    .mp-player-chip {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--card-inner);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 4px 8px;
+    }
+
+    .mp-player-chip input {
+      background: transparent;
+      border: none;
+      padding: 4px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--text);
+      width: 100%;
+    }
+    .mp-player-chip input:focus { border: none; }
+
+    .mp-remove-btn {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font-size: 1rem;
+      cursor: pointer;
+      padding: 2px 4px;
+      line-height: 1;
+    }
+    .mp-remove-btn:hover { color: var(--red); }
+
+    .mp-room-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      background: var(--card-inner);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 12px;
+    }
+
+    .mp-code-input {
+      width: 104px !important;
+      padding: 6px 10px !important;
+      font-size: 0.82rem !important;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      text-align: center;
+    }
+
     .summary-strip {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -201,7 +278,7 @@
       color: var(--muted);
     }
     .stat-val {
-      font-size: 1.3rem;
+      font-size: 1.2rem;
       font-weight: 700;
       margin-top: 2px;
     }
@@ -299,7 +376,7 @@
 
     .steppers {
       display: grid;
-      grid-template-columns: 1fr;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
       gap: 12px;
     }
 
@@ -309,6 +386,20 @@
       border-radius: 12px;
       padding: 12px;
       text-align: center;
+    }
+
+    .stepper-player-name {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--blue-text);
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+
+    .stepper-player-meta {
+      font-size: 0.72rem;
+      color: var(--muted);
+      margin-top: 2px;
     }
 
     .stepper-controls {
@@ -344,46 +435,52 @@
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      gap: 18px;
+      gap: 16px;
     }
     .play-top {
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 10px;
+      flex-wrap: wrap;
     }
     .play-center {
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 20px;
-      padding: 24px 18px;
+      padding: 20px 18px;
       text-align: center;
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 10px;
     }
     .play-yardage {
-      font-size: 3rem;
+      font-size: 2.8rem;
       font-weight: 900;
       color: var(--green);
       line-height: 1.05;
+    }
+    .play-players-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
     }
     .play-strokes-box {
       background: var(--card-inner);
       border: 1px solid var(--border);
       border-radius: 16px;
-      padding: 18px;
+      padding: 14px;
       text-align: center;
     }
     .play-stroke-num {
-      font-size: 2.6rem;
+      font-size: 2.3rem;
       font-weight: 900;
-      min-width: 52px;
+      min-width: 46px;
     }
     .play-big-btn {
-      width: 58px;
-      height: 58px;
-      font-size: 1.7rem;
+      width: 52px;
+      height: 52px;
+      font-size: 1.6rem;
     }
 
     .table-wrap {
@@ -415,6 +512,7 @@
       position: sticky;
       left: 0;
       background: var(--card);
+      white-space: nowrap;
     }
 
     .hole-cell {
@@ -431,10 +529,6 @@
     .score-double { background: var(--red-bg); color: var(--red); }
 
     .hidden { display: none !important; }
-
-    @media (max-width: 560px) {
-      .summary-strip { grid-template-columns: repeat(3, 1fr); }
-    }
   </style>
 </head>
 <body>
@@ -453,7 +547,7 @@
       </div>
     </div>
 
-    <!-- Course Search (Pulled From Mapper) & Round Summary -->
+    <!-- Course Search, Multiplayer Roster & Round Summary -->
     <div class="card">
       <div class="course-search-row">
         <div class="picker-wrap">
@@ -470,14 +564,39 @@
         <button class="pill-btn" id="resetRoundBtn">Reset Scores</button>
       </div>
 
+      <!-- 2+ Player Roster & Live Group Sync -->
+      <div class="mp-bar">
+        <div class="mp-header">
+          <span class="stat-label">Players (Same Page / Group)</span>
+          <button class="pill-btn" id="addPlayerBtn">+ Add Player</button>
+        </div>
+
+        <div class="mp-players-row" id="playersList"></div>
+
+        <div class="mp-room-row">
+          <div style="font-size:0.8rem; color:var(--muted);" id="roomStatusText">
+            Local 2-player mode • Host a group to sync phones live
+          </div>
+          <div class="topbar-group" id="roomControls">
+            <button class="pill-btn primary" id="hostRoomBtn">Host Group</button>
+            <input type="text" id="joinCodeInput" class="mp-code-input" maxlength="6" placeholder="CODE" aria-label="Group code" />
+            <button class="pill-btn" id="joinRoomBtn">Join</button>
+          </div>
+          <div class="topbar-group hidden" id="activeRoomControls">
+            <button class="pill-btn active-gps" id="copyRoomLinkBtn">Copy Link</button>
+            <button class="pill-btn" id="leaveRoomBtn">Leave</button>
+          </div>
+        </div>
+      </div>
+
       <div class="summary-strip">
         <div class="stat-box">
-          <div class="stat-label">To Par</div>
-          <div class="stat-val" id="statToPar">E</div>
+          <div class="stat-label">Leader</div>
+          <div class="stat-val" id="statLeader">—</div>
         </div>
         <div class="stat-box">
-          <div class="stat-label">Total Strokes</div>
-          <div class="stat-val" id="statStrokes">0</div>
+          <div class="stat-label">Players</div>
+          <div class="stat-val" id="statPlayerCount">2</div>
         </div>
         <div class="stat-box">
           <div class="stat-label">Course Par</div>
@@ -520,16 +639,7 @@
         <button class="pill-btn" id="nextHoleBtn">Next →</button>
       </div>
 
-      <div class="steppers">
-        <div class="stepper-box">
-          <div class="stat-label">Strokes</div>
-          <div class="stepper-controls">
-            <button class="step-btn" id="strokeMinus">−</button>
-            <div class="step-num" id="strokeVal">0</div>
-            <button class="step-btn" id="strokePlus">+</button>
-          </div>
-        </div>
-      </div>
+      <div class="steppers" id="setupSteppers"></div>
     </div>
 
     <!-- Full Scorecard Table -->
@@ -538,11 +648,11 @@
     </div>
   </div>
 
-  <!-- MINIMAL PLAY MODE VIEW (Yardages & Strokes Only) -->
+  <!-- MINIMAL PLAY MODE VIEW (Yardages & All Players' Strokes) -->
   <div class="app play-screen hidden" id="playView">
     <div class="play-top">
       <button class="pill-btn primary" id="exitPlayModeBtn">Scorecard &amp; Ads</button>
-      <div style="font-size:0.84rem; font-weight:700; color:var(--muted);" id="playToParBadge">To Par: E</div>
+      <div style="font-size:0.84rem; font-weight:700; color:var(--muted);" id="playToParBadge">E</div>
     </div>
 
     <div class="play-center">
@@ -555,21 +665,14 @@
         <button class="pill-btn" id="playNextHoleBtn">Next →</button>
       </div>
 
-      <div style="margin-top:8px;">
+      <div style="margin-top:6px;">
         <div class="stat-label">Yardage</div>
         <div class="play-yardage" id="playYardageVal">-- yds</div>
         <div class="gps-sub" id="playYardageNote">Card yardage</div>
       </div>
     </div>
 
-    <div class="play-strokes-box">
-      <div class="stat-label">Strokes</div>
-      <div class="stepper-controls" style="gap:24px; margin-top:12px;">
-        <button class="step-btn play-big-btn" id="playStrokeMinus">−</button>
-        <div class="play-stroke-num" id="playStrokeVal">4</div>
-        <button class="step-btn play-big-btn" id="playStrokePlus">+</button>
-      </div>
-    </div>
+    <div class="play-players-grid" id="playSteppers"></div>
   </div>
 
   <script>
@@ -591,10 +694,24 @@
       ]
     };
 
+    const SUPABASE_URL = "https://rgxbdckqdfzmmnwhslit.supabase.co";
+    const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJneGJkY2txZGZ6bW1ud2hzbGl0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY2MjE4NjYsImV4cCI6MjA5MjE5Nzg2Nn0.lL4l-B6eL5s_b8fA2xX7T9_B5jL9V3f3Y0C_n3uE2A4";
+    const sbClient = (window.GolfLoader && window.GolfLoader.client)
+      ? window.GolfLoader.client
+      : (window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null);
+
     let allMappedCourses = [];
     let currentCourse = FALLBACK_COURSE;
     let activeHoleIdx = 0;
+
+    // scores structure: { [courseId]: { [playerName]: { [holeNum]: { strokes: number } } } }
+    let players = JSON.parse(localStorage.getItem("golf_players") || '["Player 1","Player 2"]');
+    if (!Array.isArray(players) || players.length < 2) players = ["Player 1", "Player 2"];
     let scores = {};
+
+    let roomCode = null;
+    let roomChannel = null;
+
     let appMode = "setup"; // "setup" | "play"
     let wakeLock = null;
 
@@ -615,6 +732,24 @@
         '"': "&quot;",
         "'": "&#39;"
       }[m]));
+    }
+
+    function saveLocalState() {
+      localStorage.setItem("golf_players", JSON.stringify(players));
+      localStorage.setItem("golf_scores", JSON.stringify(scores));
+    }
+
+    // Migrate legacy single-player scores ({ [courseId]: { "1": { strokes: 4 } } }) if present
+    function migrateLegacyScores() {
+      for (const cId of Object.keys(scores)) {
+        const entry = scores[cId];
+        if (!entry || typeof entry !== "object") continue;
+        const keys = Object.keys(entry);
+        if (keys.length > 0 && keys.every((k) => /^\d+$/.test(k))) {
+          const p1 = players[0] || "Player 1";
+          scores[cId] = { [p1]: entry };
+        }
+      }
     }
 
     // =========================================================================
@@ -646,8 +781,272 @@
     document.getElementById("exitPlayModeBtn").addEventListener("click", () => setAppMode("setup"));
 
     document.addEventListener("visibilitychange", () => {
-      if (document.visibilityState === "visible" && appMode === "play") {
-        updateWakeLock(true);
+      if (document.visibilityState === "visible") {
+        if (appMode === "play") updateWakeLock(true);
+        if (roomCode) syncRoomFromDb();
+      }
+    });
+
+    // =========================================================================
+    // MULTIPLAYER ROSTER & SUPABASE REALTIME GROUP SYNC
+    // =========================================================================
+    function renderPlayersBar() {
+      const container = document.getElementById("playersList");
+      container.innerHTML = players.map((name, idx) => `
+        <div class="mp-player-chip">
+          <input
+            type="text"
+            value="${escapeHtml(name)}"
+            data-pidx="${idx}"
+            aria-label="Player ${idx + 1} name"
+          />
+          ${players.length > 2 ? `<button class="mp-remove-btn" data-remove-idx="${idx}" title="Remove player">×</button>` : ""}
+        </div>
+      `).join("");
+
+      container.querySelectorAll("input[data-pidx]").forEach((inp) => {
+        inp.addEventListener("change", () => {
+          const idx = Number(inp.dataset.pidx);
+          const oldName = players[idx];
+          let newName = inp.value.trim() || `Player ${idx + 1}`;
+          if (players.some((p, i) => i !== idx && p.toLowerCase() === newName.toLowerCase())) {
+            newName = `${newName} ${idx + 1}`;
+          }
+          if (oldName !== newName) {
+            if (scores[currentCourse.id]?.[oldName]) {
+              scores[currentCourse.id][newName] = scores[currentCourse.id][oldName];
+              delete scores[currentCourse.id][oldName];
+            }
+            players[idx] = newName;
+            saveLocalState();
+            if (roomCode) pushPlayerRenameToDb(oldName, newName);
+          }
+          renderAll();
+        });
+      });
+
+      container.querySelectorAll("button[data-remove-idx]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const idx = Number(btn.dataset.removeIdx);
+          if (players.length <= 2) return;
+          players.splice(idx, 1);
+          saveLocalState();
+          renderAll();
+        });
+      });
+
+      document.getElementById("addPlayerBtn").disabled = players.length >= 4;
+    }
+
+    document.getElementById("addPlayerBtn").addEventListener("click", () => {
+      if (players.length >= 4) return;
+      players.push(`Player ${players.length + 1}`);
+      saveLocalState();
+      renderAll();
+    });
+
+    function generateRoomCode() {
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      let out = "";
+      for (let i = 0; i < 4; i++) out += chars[Math.floor(Math.random() * chars.length)];
+      return out;
+    }
+
+    function updateRoomUi() {
+      const statusEl = document.getElementById("roomStatusText");
+      const setupCtrls = document.getElementById("roomControls");
+      const activeCtrls = document.getElementById("activeRoomControls");
+
+      if (roomCode) {
+        statusEl.innerHTML = `<strong style="color:var(--green);">● LIVE GROUP: ${escapeHtml(roomCode)}</strong> • Synced across devices`;
+        setupCtrls.classList.add("hidden");
+        activeCtrls.classList.remove("hidden");
+      } else {
+        statusEl.textContent = "Local 2-player mode • Host a group to sync phones live";
+        setupCtrls.classList.remove("hidden");
+        activeCtrls.classList.add("hidden");
+      }
+    }
+
+    async function hostGroupRoom() {
+      if (!sbClient) return alert("Supabase client unavailable.");
+      const code = generateRoomCode();
+      const { error } = await sbClient
+        .from("rounds")
+        .insert({ code, course_id: currentCourse.id });
+
+      if (error) {
+        alert("Could not create group room: " + error.message);
+        return;
+      }
+
+      roomCode = code;
+      const url = new URL(location.href);
+      url.searchParams.set("room", code);
+      history.replaceState(null, "", url.toString());
+
+      // Push any existing local scores for current course into the room
+      const courseScores = scores[currentCourse.id] || {};
+      const rows = [];
+      for (const pName of players) {
+        const pHoles = courseScores[pName] || {};
+        for (const [hNum, entry] of Object.entries(pHoles)) {
+          if (entry && entry.strokes != null) {
+            rows.push({
+              round_code: roomCode,
+              player_name: pName,
+              hole: Number(hNum),
+              strokes: Number(entry.strokes)
+            });
+          }
+        }
+      }
+      if (rows.length > 0) {
+        await sbClient.from("round_scores").upsert(rows);
+      }
+
+      subscribeToRoom(code);
+      updateRoomUi();
+    }
+
+    async function joinGroupRoom(rawCode) {
+      if (!sbClient) return alert("Supabase client unavailable.");
+      const code = String(rawCode || "").trim().toUpperCase();
+      if (!code) return;
+
+      const { data: roundRow, error } = await sbClient
+        .from("rounds")
+        .select("code, course_id")
+        .eq("code", code)
+        .maybeSingle();
+
+      if (error || !roundRow) {
+        alert(`Group code "${code}" not found.`);
+        return;
+      }
+
+      roomCode = roundRow.code;
+      const url = new URL(location.href);
+      url.searchParams.set("room", roomCode);
+      history.replaceState(null, "", url.toString());
+
+      if (roundRow.course_id && roundRow.course_id !== currentCourse.id) {
+        await loadCourseById(roundRow.course_id);
+      }
+
+      await syncRoomFromDb();
+      subscribeToRoom(roomCode);
+      updateRoomUi();
+    }
+
+    async function syncRoomFromDb() {
+      if (!sbClient || !roomCode) return;
+      const { data, error } = await sbClient
+        .from("round_scores")
+        .select("player_name, hole, strokes")
+        .eq("round_code", roomCode);
+
+      if (error || !Array.isArray(data)) return;
+
+      if (!scores[currentCourse.id]) scores[currentCourse.id] = {};
+      for (const row of data) {
+        if (!players.some((p) => p.toLowerCase() === row.player_name.toLowerCase())) {
+          players.push(row.player_name);
+        }
+        const matchedName = players.find((p) => p.toLowerCase() === row.player_name.toLowerCase()) || row.player_name;
+        if (!scores[currentCourse.id][matchedName]) scores[currentCourse.id][matchedName] = {};
+        scores[currentCourse.id][matchedName][row.hole] = { strokes: row.strokes };
+      }
+
+      saveLocalState();
+      renderAll();
+    }
+
+    function subscribeToRoom(code) {
+      if (!sbClient) return;
+      if (roomChannel) {
+        sbClient.removeChannel(roomChannel);
+        roomChannel = null;
+      }
+
+      roomChannel = sbClient
+        .channel(`room-${code}`)
+        .on(
+          "postgres_changes",
+          {
+            event: "*",
+            schema: "public",
+            table: "round_scores",
+            filter: `round_code=eq.${code}`
+          },
+          (payload) => {
+            if (payload.eventType === "DELETE") {
+              syncRoomFromDb();
+              return;
+            }
+            const row = payload.new;
+            if (!row) return;
+            if (!players.some((p) => p.toLowerCase() === row.player_name.toLowerCase())) {
+              players.push(row.player_name);
+            }
+            const matchedName = players.find((p) => p.toLowerCase() === row.player_name.toLowerCase()) || row.player_name;
+            if (!scores[currentCourse.id]) scores[currentCourse.id] = {};
+            if (!scores[currentCourse.id][matchedName]) scores[currentCourse.id][matchedName] = {};
+            scores[currentCourse.id][matchedName][row.hole] = { strokes: row.strokes };
+            saveLocalState();
+            renderAll();
+          }
+        )
+        .subscribe();
+    }
+
+    async function pushScoreToDb(playerName, holeNum, strokes) {
+      if (!sbClient || !roomCode) return;
+      await sbClient.from("round_scores").upsert({
+        round_code: roomCode,
+        player_name: playerName,
+        hole: holeNum,
+        strokes,
+        updated_at: new Date().toISOString()
+      });
+    }
+
+    async function pushPlayerRenameToDb(oldName, newName) {
+      if (!sbClient || !roomCode) return;
+      await sbClient
+        .from("round_scores")
+        .update({ player_name: newName })
+        .eq("round_code", roomCode)
+        .eq("player_name", oldName);
+    }
+
+    function leaveGroupRoom() {
+      if (roomChannel && sbClient) {
+        sbClient.removeChannel(roomChannel);
+        roomChannel = null;
+      }
+      roomCode = null;
+      const url = new URL(location.href);
+      url.searchParams.delete("room");
+      history.replaceState(null, "", url.toString());
+      updateRoomUi();
+    }
+
+    document.getElementById("hostRoomBtn").addEventListener("click", hostGroupRoom);
+    document.getElementById("joinRoomBtn").addEventListener("click", () => {
+      joinGroupRoom(document.getElementById("joinCodeInput").value);
+    });
+    document.getElementById("leaveRoomBtn").addEventListener("click", leaveGroupRoom);
+    document.getElementById("copyRoomLinkBtn").addEventListener("click", async () => {
+      const url = new URL(location.href);
+      url.searchParams.set("room", roomCode);
+      try {
+        await navigator.clipboard.writeText(url.toString());
+        const btn = document.getElementById("copyRoomLinkBtn");
+        btn.textContent = "Copied!";
+        setTimeout(() => { btn.textContent = "Copy Link"; }, 1800);
+      } catch (_) {
+        prompt("Share this group link:", url.toString());
       }
     });
 
@@ -712,6 +1111,7 @@
     // =========================================================================
     async function initApp() {
       scores = JSON.parse(localStorage.getItem("golf_scores") || "{}");
+      migrateLegacyScores();
 
       if (window.GolfLoader) {
         allMappedCourses = await GolfLoader.loadAllCourses(true);
@@ -723,12 +1123,16 @@
       if (pool.length === 0) {
         allMappedCourses = [FALLBACK_COURSE];
         await loadCourseById(FALLBACK_COURSE.id);
-        return;
+      } else {
+        const savedId = localStorage.getItem("golf_last_course");
+        const chosen = pool.find((c) => c.id === savedId) || pool[0];
+        await loadCourseById(chosen.id);
       }
 
-      const savedId = localStorage.getItem("golf_last_course");
-      const chosen = pool.find((c) => c.id === savedId) || pool[0];
-      await loadCourseById(chosen.id);
+      const urlRoom = new URLSearchParams(location.search).get("room");
+      if (urlRoom) {
+        await joinGroupRoom(urlRoom);
+      }
     }
 
     async function loadCourseById(courseId) {
@@ -801,7 +1205,7 @@
     }
 
     // =========================================================================
-    // GPS & YARDAGES (Center-of-Green Distance From Current Position)
+    // GPS & YARDAGES
     // =========================================================================
     function yardsBetween(lat1, lon1, lat2, lon2) {
       const R = 6371000;
@@ -967,26 +1371,43 @@
     });
 
     // =========================================================================
-    // SCORING & RENDERING
+    // MULTIPLAYER SCORING & RENDERING
     // =========================================================================
-    function getHoleEntry(holeObj) {
-      const cScores = scores[currentCourse.id] || {};
-      return cScores[holeObj.hole] || { strokes: null };
+    function getPlayerHoleEntry(playerName, holeObj) {
+      const pScores = scores[currentCourse.id]?.[playerName] || {};
+      return pScores[holeObj.hole] || { strokes: null };
     }
 
-    function setHoleEntry(holeObj, strokes) {
+    function setPlayerHoleEntry(playerName, holeObj, strokes) {
       if (!scores[currentCourse.id]) scores[currentCourse.id] = {};
-      scores[currentCourse.id][holeObj.hole] = { strokes };
-      localStorage.setItem("golf_scores", JSON.stringify(scores));
+      if (!scores[currentCourse.id][playerName]) scores[currentCourse.id][playerName] = {};
+      scores[currentCourse.id][playerName][holeObj.hole] = { strokes };
+      saveLocalState();
       renderAll();
+      pushScoreToDb(playerName, holeObj.hole, strokes);
     }
 
-    function stepStrokes(delta) {
-  const h = currentCourse.holes[activeHoleIdx];
-  const cur = getHoleEntry(h);
-  const base = cur.strokes ?? 0;
-  setHoleEntry(h, Math.max(1, base + delta));
-}
+    function stepPlayerStrokes(playerName, delta) {
+      const h = currentCourse.holes[activeHoleIdx];
+      const cur = getPlayerHoleEntry(playerName, h);
+      const base = cur.strokes ?? 0;
+      setPlayerHoleEntry(playerName, h, Math.max(1, base + delta));
+    }
+
+    function getPlayerTotals(playerName) {
+      let totalStrokes = 0;
+      let playedPar = 0;
+      currentCourse.holes.forEach((h) => {
+        const s = scores[currentCourse.id]?.[playerName]?.[h.hole];
+        if (s && s.strokes !== null) {
+          totalStrokes += s.strokes;
+          playedPar += h.par;
+        }
+      });
+      const diff = totalStrokes - playedPar;
+      const toParStr = playedPar === 0 ? "E" : (diff === 0 ? "E" : (diff > 0 ? `+${diff}` : `${diff}`));
+      return { totalStrokes, playedPar, diff, toParStr };
+    }
 
     function stepHole(delta) {
       activeHoleIdx = (activeHoleIdx + delta + currentCourse.holes.length) % currentCourse.holes.length;
@@ -994,42 +1415,87 @@
     }
 
     function renderAll() {
+      renderPlayersBar();
+
       const holes = currentCourse.holes;
       const holeObj = holes[activeHoleIdx];
-      const entry = getHoleEntry(holeObj);
-      const currentStrokes = entry.strokes ?? 0;
+      const coursePar = holes.reduce((sum, h) => sum + h.par, 0);
 
       document.getElementById("activeHoleTitle").textContent = `Hole ${holeObj.hole} of ${holes.length}`;
       document.getElementById("activeHoleInfo").textContent =
         `Par ${holeObj.par} • ${holeObj.yards || "-"} yds • HCP ${holeObj.hcp || "-"}`;
 
-      document.getElementById("strokeVal").textContent = currentStrokes;
-
-      document.getElementById("playHoleTitle").textContent = `Hole ${holeObj.hole}`;
+      document.getElementById("playHoleTitle").textContent = `Hole ${holeObj.hole} of ${holes.length}`;
       document.getElementById("playHoleSub").textContent = `Par ${holeObj.par} • HCP ${holeObj.hcp || "-"}`;
-      document.getElementById("playStrokeVal").textContent = currentStrokes;
 
       updateGpsDisplay();
 
-      let totalStrokes = 0;
-      let playedPar = 0;
-      const coursePar = holes.reduce((sum, h) => sum + h.par, 0);
+      // Render per-player steppers in Setup View
+      const setupSteppers = document.getElementById("setupSteppers");
+      setupSteppers.innerHTML = players.map((pName) => {
+        const entry = getPlayerHoleEntry(pName, holeObj);
+        const val = entry.strokes ?? 0;
+        const totals = getPlayerTotals(pName);
+        return `
+          <div class="stepper-box">
+            <div class="stepper-player-name">${escapeHtml(pName)}</div>
+            <div class="stepper-player-meta">Total: ${totals.totalStrokes} (${totals.toParStr})</div>
+            <div class="stepper-controls">
+              <button class="step-btn" data-player="${escapeHtml(pName)}" data-delta="-1">−</button>
+              <div class="step-num">${val}</div>
+              <button class="step-btn" data-player="${escapeHtml(pName)}" data-delta="1">+</button>
+            </div>
+          </div>
+        `;
+      }).join("");
 
-      holes.forEach((h) => {
-        const s = scores[currentCourse.id]?.[h.hole];
-        if (s && s.strokes !== null) {
-          totalStrokes += s.strokes;
-          playedPar += h.par;
-        }
+      setupSteppers.querySelectorAll(".step-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          stepPlayerStrokes(btn.dataset.player, Number(btn.dataset.delta));
+        });
       });
 
-      const diff = totalStrokes - playedPar;
-      const toParStr = playedPar === 0 ? "E" : (diff === 0 ? "E" : (diff > 0 ? `+${diff}` : `${diff}`));
-      document.getElementById("statToPar").textContent = toParStr;
-      document.getElementById("playToParBadge").textContent = `To Par: ${toParStr}`;
-      document.getElementById("statStrokes").textContent = totalStrokes;
-      document.getElementById("statCoursePar").textContent = coursePar;
+      // Render per-player steppers in Play Mode View
+      const playSteppers = document.getElementById("playSteppers");
+      playSteppers.innerHTML = players.map((pName) => {
+        const entry = getPlayerHoleEntry(pName, holeObj);
+        const val = entry.strokes ?? 0;
+        const totals = getPlayerTotals(pName);
+        return `
+          <div class="play-strokes-box">
+            <div class="stepper-player-name">${escapeHtml(pName)}</div>
+            <div class="stepper-player-meta">Total: ${totals.totalStrokes} (${totals.toParStr})</div>
+            <div class="stepper-controls" style="gap:20px; margin-top:10px;">
+              <button class="step-btn play-big-btn" data-player="${escapeHtml(pName)}" data-delta="-1">−</button>
+              <div class="play-stroke-num">${val}</div>
+              <button class="step-btn play-big-btn" data-player="${escapeHtml(pName)}" data-delta="1">+</button>
+            </div>
+          </div>
+        `;
+      }).join("");
 
+      playSteppers.querySelectorAll(".step-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          stepPlayerStrokes(btn.dataset.player, Number(btn.dataset.delta));
+        });
+      });
+
+      // Summary strip & Play Mode top badge
+      const playerStats = players.map((p) => ({ name: p, ...getPlayerTotals(p) }));
+      const activePlayers = playerStats.filter((p) => p.playedPar > 0);
+      if (activePlayers.length > 0) {
+        activePlayers.sort((a, b) => a.diff - b.diff || a.totalStrokes - b.totalStrokes);
+        const top = activePlayers[0];
+        document.getElementById("statLeader").textContent = `${top.name} (${top.toParStr})`;
+      } else {
+        document.getElementById("statLeader").textContent = "E";
+      }
+      document.getElementById("statPlayerCount").textContent = players.length;
+      document.getElementById("statCoursePar").textContent = coursePar;
+      document.getElementById("playToParBadge").textContent =
+        playerStats.map((p) => `${p.name}: ${p.toParStr}`).join(" • ");
+
+      // Scorecard Table (one score row per player)
       const teeLabels = Array.from(
         new Set(holes.flatMap((h) => Object.keys(h.tees || {})))
       );
@@ -1048,22 +1514,27 @@
         return `<tr><td>${escapeHtml(label)}</td>${cells}<td>${tot || "-"}</td></tr>`;
       }).join("");
       const parRow = `<tr><td>Par</td>${holes.map((h) => `<td>${h.par}</td>`).join("")}<td>${coursePar}</td></tr>`;
-      const scoreRow = `<tr><td>Score</td>${holes.map((h, idx) => {
-        const s = scores[currentCourse.id]?.[h.hole];
-        const val = s && s.strokes !== null ? s.strokes : "-";
-        let cls = "hole-cell";
-        if (idx === activeHoleIdx) cls += " active";
-        if (val !== "-") {
-          const d = val - h.par;
-          if (d <= -1) cls += " score-birdie";
-          else if (d === 0) cls += " score-par";
-          else if (d === 1) cls += " score-bogey";
-          else cls += " score-double";
-        }
-        return `<td class="${cls}" data-idx="${idx}">${val}</td>`;
-      }).join("")}<td><strong>${totalStrokes || "-"}</strong></td></tr>`;
 
-      scoreTable.innerHTML = `<thead>${headerRow}</thead><tbody>${teeRows}${parRow}${scoreRow}</tbody>`;
+      const playerScoreRows = players.map((pName) => {
+        const totals = getPlayerTotals(pName);
+        const cells = holes.map((h, idx) => {
+          const s = scores[currentCourse.id]?.[pName]?.[h.hole];
+          const val = s && s.strokes !== null ? s.strokes : "-";
+          let cls = "hole-cell";
+          if (idx === activeHoleIdx) cls += " active";
+          if (val !== "-") {
+            const d = val - h.par;
+            if (d <= -1) cls += " score-birdie";
+            else if (d === 0) cls += " score-par";
+            else if (d === 1) cls += " score-bogey";
+            else cls += " score-double";
+          }
+          return `<td class="${cls}" data-idx="${idx}">${val}</td>`;
+        }).join("");
+        return `<tr><td>${escapeHtml(pName)}</td>${cells}<td><strong>${totals.totalStrokes || "-"}</strong></td></tr>`;
+      }).join("");
+
+      scoreTable.innerHTML = `<thead>${headerRow}</thead><tbody>${teeRows}${parRow}${playerScoreRows}</tbody>`;
 
       scoreTable.querySelectorAll(".hole-cell").forEach((cell) => {
         cell.addEventListener("click", () => {
@@ -1073,20 +1544,18 @@
       });
     }
 
-    document.getElementById("strokePlus").addEventListener("click", () => stepStrokes(1));
-    document.getElementById("strokeMinus").addEventListener("click", () => stepStrokes(-1));
     document.getElementById("prevHoleBtn").addEventListener("click", () => stepHole(-1));
     document.getElementById("nextHoleBtn").addEventListener("click", () => stepHole(1));
-
-    document.getElementById("playStrokePlus").addEventListener("click", () => stepStrokes(1));
-    document.getElementById("playStrokeMinus").addEventListener("click", () => stepStrokes(-1));
     document.getElementById("playPrevHoleBtn").addEventListener("click", () => stepHole(-1));
     document.getElementById("playNextHoleBtn").addEventListener("click", () => stepHole(1));
 
-    document.getElementById("resetRoundBtn").addEventListener("click", () => {
+    document.getElementById("resetRoundBtn").addEventListener("click", async () => {
       scores[currentCourse.id] = {};
-      localStorage.setItem("golf_scores", JSON.stringify(scores));
+      saveLocalState();
       renderAll();
+      if (sbClient && roomCode) {
+        await sbClient.from("round_scores").delete().eq("round_code", roomCode);
+      }
     });
 
     const themeBtn = document.getElementById("themeBtn");
