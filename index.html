@@ -5,10 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Golf Scorecard</title>
   <meta name="theme-color" content="#0f1012" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
   <script>
     if (!location.pathname.endsWith("/") && !location.pathname.endsWith(".html")) {
       location.replace(location.pathname + "/" + location.search + location.hash);
     }
+
   </script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="./course-loader.js"></script>
