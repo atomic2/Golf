@@ -11,7 +11,6 @@
     if (!location.pathname.endsWith("/") && !location.pathname.endsWith(".html")) {
       location.replace(location.pathname + "/" + location.search + location.hash);
     }
-
   </script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="./course-loader.js"></script>
@@ -124,7 +123,6 @@
       padding: 16px;
     }
 
-    /* Locked Searchable Course Dropdown */
     .course-search-row {
       display: flex;
       justify-content: space-between;
@@ -183,7 +181,6 @@
     .suggestion-name { font-weight: 600; font-size: 0.9rem; }
     .suggestion-meta { font-size: 0.76rem; color: var(--muted); }
 
-    /* Multiplayer Roster & Live Group Sync Bar */
     .mp-bar {
       margin-top: 14px;
       padding-top: 14px;
@@ -310,7 +307,6 @@
       margin-top: 2px;
     }
 
-    /* Clubhouse Hub Sponsor Banner */
     .sponsor-banner {
       display: flex;
       justify-content: space-between;
@@ -432,7 +428,6 @@
       min-width: 34px;
     }
 
-    /* Minimal Play Mode View */
     .play-screen {
       min-height: calc(100vh - 32px);
       display: flex;
@@ -539,7 +534,7 @@
   <div class="app" id="setupView">
     <div class="topbar">
       <div class="topbar-group">
-        <a class="pill-btn" href="https://atomic2.github.io/?from=golf">← Apps</a>
+        <a class="pill-btn" id="appsBtn" href="https://atomic2.github.io/?from=golf">← Apps</a>
         <a class="pill-btn" href="./hub.html">Club Hub</a>
         <button class="pill-btn primary" id="installBtn">+ Add Shortcut</button>
       </div>
@@ -557,13 +552,14 @@
           <input
             type="text"
             id="courseSearchInput"
-            placeholder="Search mapped golf course..."
+            placeholder="Default Scorecard — search mapped course..."
             autocomplete="off"
             aria-label="Search mapped golf course"
           />
           <div class="suggestions" id="courseSuggestions"></div>
           <div id="courseSub" style="font-size:0.8rem; color:var(--muted); margin-top:6px;"></div>
         </div>
+        <button class="pill-btn" id="defaultModeBtn">Default Card</button>
         <button class="pill-btn" id="resetRoundBtn">Reset Scores</button>
       </div>
 
@@ -594,12 +590,12 @@
 
       <div class="summary-strip">
         <div class="stat-box">
-          <div class="stat-label">Leader</div>
-          <div class="stat-val" id="statLeader">—</div>
+          <div class="stat-label">Player 1</div>
+          <div class="stat-val" id="statLeader">0 (E)</div>
         </div>
         <div class="stat-box">
-          <div class="stat-label">Players</div>
-          <div class="stat-val" id="statPlayerCount">2</div>
+          <div class="stat-label">Player 2</div>
+          <div class="stat-val" id="statPlayerCount">0 (E)</div>
         </div>
         <div class="stat-box">
           <div class="stat-label">Course Par</div>
@@ -608,7 +604,7 @@
       </div>
     </div>
 
-    <!-- Clubhouse Hub Sponsor Slot (Auto-loaded for selected course; hidden when empty) -->
+    <!-- Clubhouse Hub Sponsor Slot (Only shown when a mapped course has active sponsor ads) -->
     <div class="sponsor-banner hidden" id="sponsorBanner">
       <div style="flex:1;">
         <div class="sponsor-tag">Course Sponsor</div>
@@ -637,7 +633,7 @@
         <button class="pill-btn" id="prevHoleBtn">← Prev</button>
         <div class="hole-meta" style="text-align:center;">
           <h2 id="activeHoleTitle">Hole 1</h2>
-          <p id="activeHoleInfo">Par 4 • 365 yds • HCP 9</p>
+          <p id="activeHoleInfo">Par 4 • - yds • HCP 1</p>
         </div>
         <button class="pill-btn" id="nextHoleBtn">Next →</button>
       </div>
@@ -654,7 +650,7 @@
   <!-- MINIMAL PLAY MODE VIEW (Yardages & All Players' Strokes) -->
   <div class="app play-screen hidden" id="playView">
     <div class="play-top">
-      <button class="pill-btn primary" id="exitPlayModeBtn">Scorecard &amp; Ads</button>
+      <button class="pill-btn primary" id="exitPlayModeBtn">Scorecard</button>
       <div style="font-size:0.84rem; font-weight:700; color:var(--muted);" id="playToParBadge">E</div>
     </div>
 
@@ -663,7 +659,7 @@
         <button class="pill-btn" id="playPrevHoleBtn">← Prev</button>
         <div>
           <div style="font-size:1.45rem; font-weight:800;" id="playHoleTitle">Hole 1</div>
-          <div style="font-size:0.86rem; color:var(--muted);" id="playHoleSub">Par 4 • HCP 9</div>
+          <div style="font-size:0.86rem; color:var(--muted);" id="playHoleSub">Par 4 • HCP 1</div>
         </div>
         <button class="pill-btn" id="playNextHoleBtn">Next →</button>
       </div>
@@ -671,7 +667,7 @@
       <div style="margin-top:6px;">
         <div class="stat-label">Yardage</div>
         <div class="play-yardage" id="playYardageVal">-- yds</div>
-        <div class="gps-sub" id="playYardageNote">Card yardage</div>
+        <div class="gps-sub" id="playYardageNote">Default scorecard</div>
       </div>
     </div>
 
@@ -679,22 +675,19 @@
   </div>
 
   <script>
-    const FALLBACK_COURSE = {
-      id: "starter-practice-9",
-      name: "Starter Practice 9 (Map a course in Mapper)",
-      tee: "White • 3,152 yds",
-      center: { lat: 43.6712, lng: -79.7428 },
-      holes: [
-        { hole: 1, par: 4, yards: 365, hcp: 5, tees: { T1: 365 } },
-        { hole: 2, par: 3, yards: 162, hcp: 9, tees: { T1: 162 } },
-        { hole: 3, par: 5, yards: 510, hcp: 1, tees: { T1: 510 } },
-        { hole: 4, par: 4, yards: 390, hcp: 3, tees: { T1: 390 } },
-        { hole: 5, par: 4, yards: 340, hcp: 7, tees: { T1: 340 } },
-        { hole: 6, par: 3, yards: 185, hcp: 6, tees: { T1: 185 } },
-        { hole: 7, par: 5, yards: 495, hcp: 2, tees: { T1: 495 } },
-        { hole: 8, par: 4, yards: 375, hcp: 4, tees: { T1: 375 } },
-        { hole: 9, par: 4, yards: 330, hcp: 8, tees: { T1: 330 } }
-      ]
+    const DEFAULT_SCORECARD = {
+      id: "default-scorecard",
+      name: "Default Scorecard",
+      tee: "Standard 18-Hole Layout",
+      isDefault: true,
+      center: null,
+      holes: Array.from({ length: 18 }, (_, i) => ({
+        hole: i + 1,
+        par: 4,
+        yards: 0,
+        hcp: i + 1,
+        tees: {}
+      }))
     };
 
     const SUPABASE_URL = "https://racjyfbepsmbeyosraed.supabase.co";
@@ -704,10 +697,9 @@
       : (window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null);
 
     let allMappedCourses = [];
-    let currentCourse = FALLBACK_COURSE;
+    let currentCourse = DEFAULT_SCORECARD;
     let activeHoleIdx = 0;
 
-    // scores structure: { [courseId]: { [playerName]: { [holeNum]: { strokes: number } } } }
     let players = JSON.parse(localStorage.getItem("golf_players") || '["Player 1","Player 2"]');
     if (!Array.isArray(players) || players.length < 2) players = ["Player 1", "Player 2"];
     let scores = {};
@@ -715,7 +707,7 @@
     let roomCode = null;
     let roomChannel = null;
 
-    let appMode = "setup"; // "setup" | "play"
+    let appMode = "setup";
     let wakeLock = null;
 
     let watchId = null;
@@ -742,7 +734,6 @@
       localStorage.setItem("golf_scores", JSON.stringify(scores));
     }
 
-    // Migrate legacy single-player scores ({ [courseId]: { "1": { strokes: 4 } } }) if present
     function migrateLegacyScores() {
       for (const cId of Object.keys(scores)) {
         const entry = scores[cId];
@@ -888,7 +879,6 @@
       url.searchParams.set("room", code);
       history.replaceState(null, "", url.toString());
 
-      // Push any existing local scores for current course into the room
       const courseScores = scores[currentCourse.id] || {};
       const rows = [];
       for (const pName of players) {
@@ -933,7 +923,7 @@
       url.searchParams.set("room", roomCode);
       history.replaceState(null, "", url.toString());
 
-      if (roundRow.course_id && roundRow.course_id !== currentCourse.id) {
+      if (roundRow.course_id && roundRow.course_id !== currentCourse.id && roundRow.course_id !== DEFAULT_SCORECARD.id) {
         await loadCourseById(roundRow.course_id);
       }
 
@@ -1057,12 +1047,23 @@
     // LOCKED COURSE AUTOCOMPLETE (Reads Mapped Courses via GolfLoader)
     // =========================================================================
     function renderCourseSuggestions(query) {
+      const q = query.trim().toLowerCase();
       const matches = window.GolfLoader
         ? GolfLoader.searchCourses(query)
-        : allMappedCourses.filter((c) => c.name.toLowerCase().includes(query.trim().toLowerCase()));
+        : allMappedCourses.filter((c) => c.name.toLowerCase().includes(q));
 
-      if (matches.length === 0) {
+      const defaultItem = `
+        <div class="suggestion-item" data-id="${DEFAULT_SCORECARD.id}">
+          <div>
+            <div class="suggestion-name">${DEFAULT_SCORECARD.name}</div>
+            <div class="suggestion-meta">${DEFAULT_SCORECARD.tee} • No Course Sponsor</div>
+          </div>
+          <span class="suggestion-meta">Default</span>
+        </div>`;
+
+      if (matches.length === 0 && q) {
         suggestionsBox.innerHTML = `
+          ${defaultItem}
           <div class="suggestion-item" style="cursor:default;">
             <span class="suggestion-meta">No mapped course found — map it in Course Mapper first</span>
           </div>`;
@@ -1070,9 +1071,11 @@
         return;
       }
 
-      suggestionsBox.innerHTML = matches
-        .map(
-          (c) => `
+      suggestionsBox.innerHTML =
+        defaultItem +
+        matches
+          .map(
+            (c) => `
           <div class="suggestion-item" data-id="${escapeHtml(c.id)}">
             <div>
               <div class="suggestion-name">${escapeHtml(c.name)}</div>
@@ -1081,8 +1084,8 @@
             <span class="suggestion-meta">${escapeHtml(c.id)}</span>
           </div>
         `
-        )
-        .join("");
+          )
+          .join("");
       suggestionsBox.style.display = "block";
     }
 
@@ -1105,13 +1108,33 @@
     searchInput.addEventListener("blur", () => {
       setTimeout(() => {
         suggestionsBox.style.display = "none";
-        if (currentCourse) searchInput.value = currentCourse.name;
+        if (currentCourse) searchInput.value = currentCourse.isDefault ? "" : currentCourse.name;
       }, 140);
     });
 
     // =========================================================================
-    // LOAD MAPPED COURSE + FETCH CLUBHOUSE HUB BANNERS
+    // DEFAULT MODE + MAPPED COURSE LOADER
     // =========================================================================
+    function activateDefaultMode() {
+      currentCourse = DEFAULT_SCORECARD;
+      activeHoleIdx = 0;
+      shotStartPos = null;
+      searchInput.value = "";
+      localStorage.setItem("golf_mode", "default");
+      localStorage.removeItem("golf_last_course");
+
+      const shotBtn = document.getElementById("measureShotBtn");
+      shotBtn.textContent = "Mark Shot";
+      shotBtn.classList.remove("active-gps");
+
+      if (!scores[currentCourse.id]) scores[currentCourse.id] = {};
+      courseSub.textContent = "Default Mode • 18 Holes (Par 4) • Select a mapped course anytime";
+      renderHubSponsors([]);
+      renderAll();
+    }
+
+    document.getElementById("defaultModeBtn").addEventListener("click", activateDefaultMode);
+
     async function initApp() {
       scores = JSON.parse(localStorage.getItem("golf_scores") || "{}");
       migrateLegacyScores();
@@ -1120,25 +1143,25 @@
         allMappedCourses = await GolfLoader.loadAllCourses(true);
       }
 
-      const mappedOnly = allMappedCourses.filter((c) => c.id !== "starter-practice-9");
-      const pool = mappedOnly.length ? mappedOnly : allMappedCourses;
-
-      if (pool.length === 0) {
-        allMappedCourses = [FALLBACK_COURSE];
-        await loadCourseById(FALLBACK_COURSE.id);
-      } else {
-        const savedId = localStorage.getItem("golf_last_course");
-        const chosen = pool.find((c) => c.id === savedId) || pool[0];
-        await loadCourseById(chosen.id);
-      }
-
       const urlRoom = new URLSearchParams(location.search).get("room");
+      const savedMode = localStorage.getItem("golf_mode") || "default";
+      const savedCourseId = localStorage.getItem("golf_last_course");
+
       if (urlRoom) {
         await joinGroupRoom(urlRoom);
+      } else if (savedMode === "course" && savedCourseId && allMappedCourses.some((c) => c.id === savedCourseId)) {
+        await loadCourseById(savedCourseId);
+      } else {
+        activateDefaultMode();
       }
     }
 
     async function loadCourseById(courseId) {
+      if (courseId === DEFAULT_SCORECARD.id) {
+        activateDefaultMode();
+        return;
+      }
+
       let course = allMappedCourses.find((c) => c.id === courseId) || null;
       let ads = [];
 
@@ -1148,10 +1171,14 @@
         ads = bundle.ads || [];
       }
 
-      if (!course) course = allMappedCourses[0];
+      if (!course) {
+        activateDefaultMode();
+        return;
+      }
 
       currentCourse = course;
       searchInput.value = currentCourse.name;
+      localStorage.setItem("golf_mode", "course");
       localStorage.setItem("golf_last_course", currentCourse.id);
       activeHoleIdx = 0;
       shotStartPos = null;
@@ -1176,7 +1203,7 @@
       const banner = document.getElementById("sponsorBanner");
       const mediaBox = document.getElementById("sponsorMediaBox");
 
-      if (!Array.isArray(ads) || ads.length === 0) {
+      if (currentCourse?.isDefault || !Array.isArray(ads) || ads.length === 0) {
         banner.classList.add("hidden");
         mediaBox.classList.add("hidden");
         mediaBox.innerHTML = "";
@@ -1255,10 +1282,12 @@
         };
       }
       return {
-        yardsText: `${holeObj.yards || "--"} yds`,
+        yardsText: holeObj.yards ? `${holeObj.yards} yds` : "-- yds",
         noteText: holeObj.green && typeof holeObj.green.lat === "number"
           ? `Center green pinned — tap Live GPS`
-          : `Mapped yardage (Hole ${holeObj.hole})`
+          : currentCourse.isDefault
+            ? `Default scorecard (Hole ${holeObj.hole})`
+            : `Mapped yardage (Hole ${holeObj.hole})`
       };
     }
 
@@ -1433,7 +1462,6 @@
 
       updateGpsDisplay();
 
-      // Render per-player steppers in Setup View
       const setupSteppers = document.getElementById("setupSteppers");
       setupSteppers.innerHTML = players.map((pName) => {
         const entry = getPlayerHoleEntry(pName, holeObj);
@@ -1458,7 +1486,6 @@
         });
       });
 
-      // Render per-player steppers in Play Mode View
       const playSteppers = document.getElementById("playSteppers");
       playSteppers.innerHTML = players.map((pName) => {
         const entry = getPlayerHoleEntry(pName, holeObj);
@@ -1483,7 +1510,6 @@
         });
       });
 
-      // Summary strip & Play Mode top badge (shows every player's overall score)
       const playerStats = players.map((p) => ({ name: p, ...getPlayerTotals(p) }));
       const stripEl = document.querySelector(".summary-strip");
       if (stripEl) {
@@ -1502,7 +1528,7 @@
       }
       document.getElementById("playToParBadge").textContent =
         playerStats.map((p) => `${p.name}: ${p.totalStrokes} (${p.toParStr})`).join(" • ");
-      // Scorecard Table (one score row per player)
+
       const teeLabels = Array.from(
         new Set(holes.flatMap((h) => Object.keys(h.tees || {})))
       );
@@ -1565,6 +1591,7 @@
       }
     });
 
+    // Shared `hub_theme` sync with App Hub
     const themeBtn = document.getElementById("themeBtn");
     function applyTheme(theme) {
       if (theme === "light") {
@@ -1574,13 +1601,22 @@
         document.documentElement.removeAttribute("data-theme");
         themeBtn.textContent = "☀ Light";
       }
+      localStorage.setItem("hub_theme", theme);
       localStorage.setItem("golf_theme", theme);
     }
     themeBtn.addEventListener("click", () => {
       const isLight = document.documentElement.getAttribute("data-theme") === "light";
       applyTheme(isLight ? "dark" : "light");
     });
-    applyTheme(localStorage.getItem("golf_theme") || "dark");
+    applyTheme(localStorage.getItem("hub_theme") || localStorage.getItem("golf_theme") || "dark");
+
+    document.getElementById("appsBtn").addEventListener("click", (e) => {
+      if (window.opener && !window.opener.closed) {
+        e.preventDefault();
+        window.opener.focus();
+        window.close();
+      }
+    });
 
     let deferredPrompt = null;
     window.addEventListener("beforeinstallprompt", (e) => {
