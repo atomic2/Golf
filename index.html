@@ -182,7 +182,7 @@
 
     .summary-strip {
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
+      grid-template-columns: repeat(3, 1fr);
       gap: 10px;
       margin-top: 14px;
     }
@@ -299,7 +299,7 @@
 
     .steppers {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: 1fr;
       gap: 12px;
     }
 
@@ -433,8 +433,7 @@
     .hidden { display: none !important; }
 
     @media (max-width: 560px) {
-      .summary-strip { grid-template-columns: repeat(2, 1fr); }
-      .steppers { grid-template-columns: 1fr; }
+      .summary-strip { grid-template-columns: repeat(3, 1fr); }
     }
   </style>
 </head>
@@ -484,10 +483,6 @@
           <div class="stat-label">Course Par</div>
           <div class="stat-val" id="statCoursePar">72</div>
         </div>
-        <div class="stat-box">
-          <div class="stat-label">Total Putts</div>
-          <div class="stat-val" id="statPutts">0</div>
-        </div>
       </div>
     </div>
 
@@ -532,14 +527,6 @@
             <button class="step-btn" id="strokeMinus">−</button>
             <div class="step-num" id="strokeVal">4</div>
             <button class="step-btn" id="strokePlus">+</button>
-          </div>
-        </div>
-        <div class="stepper-box">
-          <div class="stat-label">Putts</div>
-          <div class="stepper-controls">
-            <button class="step-btn" id="puttMinus">−</button>
-            <div class="step-num" id="puttVal">2</div>
-            <button class="step-btn" id="puttPlus">+</button>
           </div>
         </div>
       </div>
@@ -723,36 +710,38 @@
     // =========================================================================
     // LOAD MAPPED COURSE + FETCH CLUBHOUSE HUB BANNERS
     // =========================================================================
-async function initApp() {
-  scores = JSON.parse(localStorage.getItem("golf_scores") || "{}");
+    async function initApp() {
+      scores = JSON.parse(localStorage.getItem("golf_scores") || "{}");
 
-  if (window.GolfLoader) {
-    allMappedCourses = await GolfLoader.loadAllCourses(true);
-  }
+      if (window.GolfLoader) {
+        allMappedCourses = await GolfLoader.loadAllCourses(true);
+      }
 
-  const mappedOnly = allMappedCourses.filter((c) => c.id !== "starter-practice-9");
-  const pool = mappedOnly.length ? mappedOnly : allMappedCourses;
+      const mappedOnly = allMappedCourses.filter((c) => c.id !== "starter-practice-9");
+      const pool = mappedOnly.length ? mappedOnly : allMappedCourses;
 
-  if (pool.length === 0) {
-    allMappedCourses = [FALLBACK_COURSE];
-    await loadCourseById(FALLBACK_COURSE.id);
-    return;
-  }
+      if (pool.length === 0) {
+        allMappedCourses = [FALLBACK_COURSE];
+        await loadCourseById(FALLBACK_COURSE.id);
+        return;
+      }
 
-  const savedId = localStorage.getItem("golf_last_course");
-  const chosen = pool.find((c) => c.id === savedId) || pool[0];
-  await loadCourseById(chosen.id);
-}
+      const savedId = localStorage.getItem("golf_last_course");
+      const chosen = pool.find((c) => c.id === savedId) || pool[0];
+      await loadCourseById(chosen.id);
+    }
 
     async function loadCourseById(courseId) {
-      let course = allMappedCourses.find((c) => c.id === courseId) || allMappedCourses[0];
+      let course = allMappedCourses.find((c) => c.id === courseId) || null;
       let ads = [];
 
       if (window.GolfLoader) {
-        const bundle = await GolfLoader.getCourseBundle(course.id);
+        const bundle = await GolfLoader.getCourseBundle(courseId);
         if (bundle.course) course = bundle.course;
         ads = bundle.ads || [];
       }
+
+      if (!course) course = allMappedCourses[0];
 
       currentCourse = course;
       searchInput.value = currentCourse.name;
@@ -982,12 +971,12 @@ async function initApp() {
     // =========================================================================
     function getHoleEntry(holeObj) {
       const cScores = scores[currentCourse.id] || {};
-      return cScores[holeObj.hole] || { strokes: null, putts: 2 };
+      return cScores[holeObj.hole] || { strokes: null };
     }
 
-    function setHoleEntry(holeObj, strokes, putts) {
+    function setHoleEntry(holeObj, strokes) {
       if (!scores[currentCourse.id]) scores[currentCourse.id] = {};
-      scores[currentCourse.id][holeObj.hole] = { strokes, putts };
+      scores[currentCourse.id][holeObj.hole] = { strokes };
       localStorage.setItem("golf_scores", JSON.stringify(scores));
       renderAll();
     }
@@ -996,14 +985,7 @@ async function initApp() {
       const h = currentCourse.holes[activeHoleIdx];
       const cur = getHoleEntry(h);
       const base = cur.strokes === null ? h.par : cur.strokes;
-      setHoleEntry(h, Math.max(1, base + delta), cur.putts ?? 2);
-    }
-
-    function stepPutts(delta) {
-      const h = currentCourse.holes[activeHoleIdx];
-      const cur = getHoleEntry(h);
-      const strokes = cur.strokes === null ? h.par : cur.strokes;
-      setHoleEntry(h, strokes, Math.max(0, (cur.putts ?? 2) + delta));
+      setHoleEntry(h, Math.max(1, base + delta));
     }
 
     function stepHole(delta) {
@@ -1022,7 +1004,6 @@ async function initApp() {
         `Par ${holeObj.par} • ${holeObj.yards || "-"} yds • HCP ${holeObj.hcp || "-"}`;
 
       document.getElementById("strokeVal").textContent = currentStrokes;
-      
 
       document.getElementById("playHoleTitle").textContent = `Hole ${holeObj.hole}`;
       document.getElementById("playHoleSub").textContent = `Par ${holeObj.par} • HCP ${holeObj.hcp || "-"}`;
@@ -1032,7 +1013,6 @@ async function initApp() {
 
       let totalStrokes = 0;
       let playedPar = 0;
-      let totalPutts = 0;
       const coursePar = holes.reduce((sum, h) => sum + h.par, 0);
 
       holes.forEach((h) => {
@@ -1040,7 +1020,6 @@ async function initApp() {
         if (s && s.strokes !== null) {
           totalStrokes += s.strokes;
           playedPar += h.par;
-          totalPutts += (s.putts || 0);
         }
       });
 
@@ -1050,7 +1029,6 @@ async function initApp() {
       document.getElementById("playToParBadge").textContent = `To Par: ${toParStr}`;
       document.getElementById("statStrokes").textContent = totalStrokes;
       document.getElementById("statCoursePar").textContent = coursePar;
-      document.getElementById("statPutts").textContent = totalPutts;
 
       const teeLabels = Array.from(
         new Set(holes.flatMap((h) => Object.keys(h.tees || {})))
@@ -1097,8 +1075,6 @@ async function initApp() {
 
     document.getElementById("strokePlus").addEventListener("click", () => stepStrokes(1));
     document.getElementById("strokeMinus").addEventListener("click", () => stepStrokes(-1));
-    document.getElementById("puttPlus").addEventListener("click", () => stepPutts(1));
-    document.getElementById("puttMinus").addEventListener("click", () => stepPutts(-1));
     document.getElementById("prevHoleBtn").addEventListener("click", () => stepHole(-1));
     document.getElementById("nextHoleBtn").addEventListener("click", () => stepHole(1));
 
